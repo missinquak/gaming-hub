@@ -20,7 +20,8 @@ streaks, no online games.
 
 The easiest route is Android Studio's SDK Manager, or `sdkmanager` from the command-line tools.
 
-> [!TIP] Arch linux install
+> [!TIP] 
+> ## Arch linux install
 > AUR package: `android-sdk-cmdline-tools-latest` (puts the SDK in `/opt/android-sdk`), then:
 > ```sh
 > sudo /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
@@ -34,15 +35,17 @@ The easiest route is Android Studio's SDK Manager, or `sdkmanager` from the comm
 
 4. Environment variables. Point `ANDROID_HOME` at your SDK
 
-> [!NOTE] bash / zsh (`~/.bashrc` or `~/.zshrc`):
+> [!NOTE] 
+> ## bash / zsh (`~/.bashrc` or `~/.zshrc`):
 > ```sh
 > export ANDROID_HOME=/opt/android-sdk && \
 > export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/<version> && \
-> export JAVA_HOME=/usr/lib/jvm/java-17-openjdk   # optional if javac 17 is on PATH && \
+> export JAVA_HOME=/usr/lib/jvm/java-17-openjdk  && \
 > export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
 > ```
 
-> [!NOTE] fish (`~/.config/fish/config.fish`):
+> [!NOTE] 
+> ## fish (`~/.config/fish/config.fish`):
 > ```fish
 > set -gx ANDROID_HOME /opt/android-sdk && \
 > set -gx ANDROID_NDK_ROOT $ANDROID_HOME/ndk/<version> && \
@@ -57,7 +60,7 @@ Install with `cargo install cargo-apk2`
 
 ### Build and run on a phone
 
-With USB debugging on and the phone connected:
+Connect your phone to PC with USB cable, enable USB debugging in phone settings and allow USB debugging with your PC.
 
 Check if your phone is connected:
 
@@ -66,21 +69,15 @@ adb devices
 ```
 
 Debug build:
-
 ```sh
 cargo apk2 run --target aarch64-linux-android --lib
 ```
 
 Release build:
-
 ```sh
 cargo apk2 build --target aarch64-linux-android --lib --release
 ```
 
-The APK settings (package name, label, min SDK 29 / Android 10, permissions)
-live in `[package.metadata.android]` in `Cargo.toml`. Change the package name
-`dev.duck.gaminghub` to whatever you want before publishing.
-The launcher icon (an adaptive icon from the Figma design) is in `android/res/`.
 
 ### Release APK (install without adb)
 
@@ -112,7 +109,15 @@ Opens the UI in a phone-sized window. Settings and profile go to
 desktop, so "Choose from gallery" takes the newest image in `~/Pictures`.
 Press `Esc` for Android's back button.
 
-## Project layout
+<details>
+  <summary>## Technical info</summary>
+
+The APK settings (package name, label, min SDK 29 / Android 10, permissions)
+live in `[package.metadata.android]` in `Cargo.toml`. Change the package name
+`dev.duck.gaminghub` to whatever you want before publishing.
+The launcher icon (an adaptive icon from the Figma design) is in `android/res/`.
+
+### Project layout
 
 ```
 ui/                    Slint UI
@@ -203,6 +208,8 @@ msgmerge -U translations/cs/LC_MESSAGES/gaming-hub.po translations/gaming-hub.po
 Then fill in the new strings. A new language is a new folder
 `translations/<code>/LC_MESSAGES/gaming-hub.po` plus an entry in
 `settings.rs`, `i18n.rs` and the language list in `ui/pages/settings.slint`.
+
+</details>
 
 ## Licences
 
