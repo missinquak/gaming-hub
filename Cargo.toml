@@ -1,7 +1,7 @@
 [package]
 name = "gaming-hub"
-version = "0.1.0"
-edition = "2021"
+version = "1.0.0"
+edition = "2026"
 license = "Apache-2.0"
 description = "A minimal game launcher for Android"
 rust-version = "1.85"
@@ -43,7 +43,7 @@ opt-level = "s"
 
 # ---- Android packaging (read by cargo-apk / cargo-apk2) ----
 [package.metadata.android]
-package = "dev.duck.gaminghub"
+package = "dev.deltashrimp.gaminghub"
 apk_name = "gaming-hub"
 build_targets = ["aarch64-linux-android"]
 # MainActivity (a small NativeActivity subclass) opens the system photo picker.
