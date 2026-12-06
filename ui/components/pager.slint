@@ -29,18 +29,31 @@ export component PageSwipe inherits SwipeGestureHandler {
     handle-swipe-left: AppState.page < 2 && !on-control;
     handle-swipe-right: AppState.page > 0 && !on-control;
 
+    // When the swipe started, to tell a quick flick from a slow drag.
+    property <duration> swipe-start;
+
+    // This handler moves with its page, so positions it reports are in the
+    // page's moving frame. The finger's real distance is therefore the page's
+    // current drag plus the local distance; using the local distance alone fed
+    // the page's own movement back into the drag and made the pages flicker.
     moved => {
         if self.swiping {
-            Pager.swiping = true;
-            Pager.drag = self.current-position.x - self.pressed-position.x;
+            if !Pager.swiping {
+                Pager.swiping = true;
+                self.swipe-start = animation-tick();
+            }
+            Pager.drag = Pager.drag + self.current-position.x - self.pressed-position.x;
         }
     }
     swiped => {
+        let distance = Pager.drag + self.current-position.x - self.pressed-position.x;
+        // A short, quick flick turns the page too, not only a long drag.
+        let flick = animation-tick() - self.swipe-start < 250ms && abs(distance) > 24px;
         Pager.swiping = false;
         Pager.drag = 0px;
-        if self.current-position.x - self.pressed-position.x < -root.page-width * 0.2 {
+        if distance < -root.page-width * 0.2 || (flick && distance < 0) {
             AppState.page = min(2, AppState.page + 1);
-        } else if self.current-position.x - self.pressed-position.x > root.page-width * 0.2 {
+        } else if distance > root.page-width * 0.2 || (flick && distance > 0) {
             AppState.page = max(0, AppState.page - 1);
         }
     }
