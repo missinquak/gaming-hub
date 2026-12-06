@@ -124,8 +124,8 @@ msgid "No games played yet"
 msgstr "Zatím jste nic nehráli"
 
 #: ui/pages/profile.slint:175
-msgid "Your most played games will show up here."
-msgstr "Zde se zobrazí hry, které hrajete nejvíc."
+msgid "Your most played games of the last 30 days will show up here."
+msgstr "Zde se zobrazí hry, které jste za posledních 30 dní hráli nejvíc."
 
 #: ui/pages/settings.slint:11
 msgid "System default"
@@ -315,3 +315,39 @@ msgstr "Tmavý motiv"
 #: ui/pages/settings.slint ui/sheets/theme-picker.slint
 msgid "Light theme"
 msgstr "Světlý motiv"
+
+msgid "Usage access is needed"
+msgstr "Je potřeba přístup k údajům o využití"
+
+msgid "Allow access"
+msgstr "Povolit přístup"
+
+msgid "Allow usage access"
+msgstr "Povolit přístup k údajům o využití"
+
+msgid "Android only shares how long apps were open after you allow usage access for Gaming Hub."
+msgstr "Android sdílí, jak dlouho byly aplikace otevřené, až když aplikaci Gaming Hub povolíte přístup k údajům o využití."
+
+msgid "Last 30 days"
+msgstr "Za posledních 30 dní"
+
+msgid "Since {0}"
+msgstr "Od {0}"
+
+msgid "Last year"
+msgstr "Za poslední rok"
+
+msgid "Approximate"
+msgstr "Přibližně"
+
+msgid "No play time yet"
+msgstr "Zatím žádný herní čas"
+
+msgid "Each game's play time over the last year will show up here."
+msgstr "Zde se zobrazí herní čas každé hry za poslední rok."
+
+msgid "Navigation bar size"
+msgstr "Velikost navigační lišty"
+
+msgid "{}%"
+msgstr "{} %"

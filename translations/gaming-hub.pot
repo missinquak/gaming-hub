@@ -125,7 +125,7 @@ msgid "No games played yet"
 msgstr ""
 
 #: ui/pages/profile.slint:175
-msgid "Your most played games will show up here."
+msgid "Your most played games of the last 30 days will show up here."
 msgstr ""
 
 #: ui/pages/settings.slint:11
@@ -272,4 +272,40 @@ msgstr ""
 
 #: ui/app.slint
 msgid "The game stays installed. You can add it back from Add games."
+msgstr ""
+
+msgid "Usage access is needed"
+msgstr ""
+
+msgid "Allow access"
+msgstr ""
+
+msgid "Allow usage access"
+msgstr ""
+
+msgid "Android only shares how long apps were open after you allow usage access for Gaming Hub."
+msgstr ""
+
+msgid "Last 30 days"
+msgstr ""
+
+msgid "Since {0}"
+msgstr ""
+
+msgid "Last year"
+msgstr ""
+
+msgid "Approximate"
+msgstr ""
+
+msgid "No play time yet"
+msgstr ""
+
+msgid "Each game's play time over the last year will show up here."
+msgstr ""
+
+msgid "Navigation bar size"
+msgstr ""
+
+msgid "{}%"
 msgstr ""

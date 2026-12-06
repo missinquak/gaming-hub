@@ -11,6 +11,7 @@ import { StateLayer } from "components/buttons.slint";
 import { RadioButton } from "components/controls.slint";
 import { Dialog } from "components/containers.slint";
 import { NavBar } from "components/navbar.slint";
+import { Pager } from "components/pager.slint";
 import { ProfilePage } from "pages/profile.slint";
 import { MainPage } from "pages/main.slint";
 import { SettingsPage, Languages } from "pages/settings.slint";
@@ -86,64 +87,46 @@ export component AppWindow inherits Window {
         Rectangle {
             clip: true;
 
-            swipe := SwipeGestureHandler {
-                // With animations off, a swipe can't follow the finger smoothly,
-                // so pages change only through the navigation bar.
-                enabled: MotionSettings.enabled;
-                handle-swipe-left: AppState.page < 2;
-                handle-swipe-right: AppState.page > 0;
-
-                property <length> drag: self.swiping ? self.current-position.x - self.pressed-position.x : 0px;
-
-                swiped => {
-                    if self.current-position.x - self.pressed-position.x < -root.width * 0.2 {
-                        AppState.page = min(2, AppState.page + 1);
-                    } else if self.current-position.x - self.pressed-position.x > root.width * 0.2 {
-                        AppState.page = max(0, AppState.page - 1);
-                    }
+            strip := Rectangle {
+                x: -AppState.page * root.width + Pager.drag;
+                width: 3 * root.width;
+                animate x {
+                    duration: Pager.swiping ? 0ms : Motion.spatial;
+                    easing: Motion.spatial-easing;
                 }
 
-                strip := Rectangle {
-                    x: -AppState.page * root.width + swipe.drag;
-                    width: 3 * root.width;
-                    animate x {
-                        duration: swipe.swiping ? 0ms : Motion.spatial;
-                        easing: Motion.spatial-easing;
+                ProfilePage {
+                    x: 0;
+                    width: root.width;
+                    safe-top: root.safe-top;
+                    safe-bottom: root.safe-bottom;
+                    edit-profile => {
+                        AppState.begin-edit-profile();
+                        editor-open = true;
                     }
-
-                    ProfilePage {
-                        x: 0;
-                        width: root.width;
-                        safe-top: root.safe-top;
-                        safe-bottom: root.safe-bottom;
-                        edit-profile => {
-                            AppState.begin-edit-profile();
-                            editor-open = true;
-                        }
-                        open-settings => { AppState.page = 2; }
+                    open-settings => { AppState.page = 2; }
+                }
+                MainPage {
+                    x: root.width;
+                    width: root.width;
+                    safe-top: root.safe-top;
+                    safe-bottom: root.safe-bottom;
+                    add-games => {
+                        add-games.reset();
+                        add-games-open = true;
                     }
-                    MainPage {
-                        x: root.width;
-                        width: root.width;
-                        safe-top: root.safe-top;
-                        safe-bottom: root.safe-bottom;
-                        add-games => {
-                            add-games.reset();
-                            add-games-open = true;
-                        }
-                        remove-game => { remove-game-open = true; }
-                    }
-                    SettingsPage {
-                        x: 2 * root.width;
-                        width: root.width;
-                        safe-top: root.safe-top;
-                        safe-bottom: root.safe-bottom;
-                        open-language => { language-open = true; }
-                        open-about => { about-open = true; }
-                        open-themes(dark) => {
-                            themes-dark = dark;
-                            themes-open = true;
-                        }
+                    remove-game => { remove-game-open = true; }
+                }
+                SettingsPage {
+                    x: 2 * root.width;
+                    width: root.width;
+                    safe-top: root.safe-top;
+                    safe-bottom: root.safe-bottom;
+                    open-language => { language-open = true; }
+                    open-about => { about-open = true; }
+                    open-themes(dark) => {
+                        themes-dark = dark;
+                        themes-open = true;
                     }
                 }
             }
@@ -154,6 +137,7 @@ export component AppWindow inherits Window {
             y: editor-open || add-games-open || themes-open ? root.height + 16px : root.height - root.safe-bottom - 16px - self.height;
             animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
             page: AppState.page;
+            size-scale: AppState.navbar-scale;
             profile-label: @tr("Profile");
             home-label: @tr("Games");
             settings-label: @tr("Settings");

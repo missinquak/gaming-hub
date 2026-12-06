@@ -11,16 +11,17 @@ component SideButton inherits Rectangle {
     in property <image> icon;
     in property <image> arrow;
     in property <bool> arrow-first;
+    in property <float> size-scale: 1.0;
     callback clicked();
 
-    height: 48px;
-    border-radius: 24px;
+    height: 48px * size-scale;
+    border-radius: self.height / 2;
     clip: true;
     background: active ? Theme.colors.primary-container : Theme.colors.primary-container.with-alpha(0);
     animate background { duration: Motion.effects; easing: Motion.effects-easing; }
 
     property <color> fg: active ? Theme.colors.on-primary-container : Theme.colors.on-surface-variant;
-    property <length> arrow-size: active ? 22px : 0px;
+    property <length> arrow-size: active ? 22px * size-scale : 0px;
     animate arrow-size { duration: Motion.spatial; easing: Motion.spatial-easing; }
 
     HorizontalLayout {
@@ -35,7 +36,7 @@ component SideButton inherits Rectangle {
         Icon {
             y: (parent.height - self.height) / 2;
             source: icon;
-            size: 28px;
+            size: 28px * size-scale;
             colorize: fg;
         }
         if !arrow-first: Icon {
@@ -58,18 +59,20 @@ export component NavBar inherits Rectangle {
     in property <string> profile-label;
     in property <string> home-label;
     in property <string> settings-label;
+    // Navigation bar size from the settings (0.8 to 1.5); every size below follows it.
+    in property <float> size-scale: 1.0;
     callback navigate(int);
 
-    property <length> pad: 8px;
-    property <length> small: 48px;
-    property <length> big: 96px;
+    property <length> pad: 8px * size-scale;
+    property <length> small: 48px * size-scale;
+    property <length> big: 96px * size-scale;
 
-    width: 264px;
-    height: 64px;
+    width: 264px * size-scale;
+    height: 64px * size-scale;
     border-radius: self.height / 2;
     background: Theme.colors.surface-container-high;
-    drop-shadow-blur: 16px;
-    drop-shadow-offset-y: 6px;
+    drop-shadow-blur: 16px * size-scale;
+    drop-shadow-offset-y: 6px * size-scale;
     drop-shadow-color: #000000a0;
 
     left := SideButton {
@@ -81,6 +84,7 @@ export component NavBar inherits Rectangle {
         icon: Icons.profile;
         arrow: Icons.arrow-right;
         arrow-first: false;
+        size-scale: root.size-scale;
         accessible-role: button;
         accessible-label: profile-label;
         clicked => { root.navigate(page == 0 ? 1 : 0); }
@@ -95,6 +99,7 @@ export component NavBar inherits Rectangle {
         icon: Icons.settings;
         arrow: Icons.arrow-left;
         arrow-first: true;
+        size-scale: root.size-scale;
         accessible-role: button;
         accessible-label: settings-label;
         clicked => { root.navigate(page == 2 ? 1 : 2); }
@@ -106,8 +111,8 @@ export component NavBar inherits Rectangle {
         x: left.x + left.width + pad;
         y: pad;
         width: right.x - pad - self.x;
-        height: 48px;
-        border-radius: 24px;
+        height: small;
+        border-radius: self.height / 2;
         background: page == 1 ? Theme.colors.surface-container-highest : Theme.colors.surface-container-highest.with-alpha(0.5);
         clip: true;
         accessible-role: button;
@@ -116,12 +121,12 @@ export component NavBar inherits Rectangle {
 
         HorizontalLayout {
             alignment: center;
-            spacing: 6px;
+            spacing: 6px * size-scale;
             for i in 3: Rectangle {
                 y: (parent.height - self.height) / 2;
-                width: i == page ? 20px : 6px;
-                height: 6px;
-                border-radius: 3px;
+                width: (i == page ? 20px : 6px) * size-scale;
+                height: 6px * size-scale;
+                border-radius: self.height / 2;
                 background: i == page ? Theme.colors.primary : Theme.colors.on-surface-variant.with-alpha(0.5);
                 animate width { duration: Motion.spatial; easing: Motion.spatial-easing; }
                 animate background { duration: Motion.effects; easing: Motion.effects-easing; }

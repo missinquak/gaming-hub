@@ -8,11 +8,11 @@ streaks, no online games.
 ### Prerequisites
 
 1. **Rust** (1.85 or newer). Install via [rustup](https://rustup.rs). Then the Android target:
-   ```sh
-   rustup target add aarch64-linux-android
-   ```
-   (Add `armv7-linux-androideabi` / `x86_64-linux-android` too if you want
-   older phones or the emulator, and list them in `build_targets` in `Cargo.toml`.)
+```sh
+rustup target add aarch64-linux-android
+```
+(Add `armv7-linux-androideabi` / `x86_64-linux-android` too if you want older phones or the emulator, and list them in `build_targets` in `Cargo.toml`.)
+
 2. **Android SDK** with: 
 - an SDK platform (e.g. `platforms;android-35`) 
 - build tools 35 or newer (`build-tools;35.0.0`). Slint compiles a small Java helper with `javac` + `d8` during the build, so these are needed even though the app itself is all Rust. 
@@ -114,7 +114,7 @@ Press `Esc` for Android's back button.
 
 The APK settings (package name, label, min SDK 29 / Android 10, permissions)
 live in `[package.metadata.android]` in `Cargo.toml`. Change the package name
-`dev.duck.gaminghub` to whatever you want before publishing.
+`dev.deltashrimp.gaminghub` to whatever you want before publishing.
 The launcher icon (an adaptive icon from the Figma design) is in `android/res/`.
 
 ### Project layout
@@ -150,7 +150,7 @@ android/res/           launcher icon
 ### Photo picker
 
 Slint runs inside Android's `NativeActivity`, which can't receive results from
-other activities. `android/java/dev/duck/gaminghub/MainActivity.java` is a tiny
+other activities. `android/java/dev/deltashrimp/gaminghub/MainActivity.java` is a tiny
 subclass that opens the system photo picker (Android 13+, or the file picker on
 10-12), decodes the chosen image and hands it to Rust. No storage permission is
 needed. The photo then goes through the crop screen and only the 512 px crop is
@@ -170,6 +170,14 @@ Animation style maps to MD3 motion schemes in `ui/theme/theme.slint`:
 | Calm | emphasized decelerate, no overshoot, 400/550/700 ms | 250/300/400 ms |
 
 Animations off sets every duration to 0.
+
+### Navigation bar size
+
+Settings → Appearance has a slider that sizes the navigation bar from 80% to
+150% in steps of 10% (default 100%, stored as `navbar_scale` in
+`settings.json`). Every size in `ui/components/navbar.slint` follows
+`AppState.navbar-scale`, and pages leave `AppState.navbar-space` free at the
+bottom so the last items stay above a bigger bar.
 
 ### Themes
 

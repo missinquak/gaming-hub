@@ -204,3 +204,41 @@ pub fn launch_app(package: &str) -> Result<(), String> {
         Ok(())
     })
 }
+
+// ---------- Play time ----------
+
+/// True once the user granted usage access in Android's settings.
+pub fn has_usage_access() -> bool {
+    with_env(|env, activity| env.call_method(activity, "hasUsageAccess", "()Z", &[])?.z()).unwrap_or(false)
+}
+
+/// Opens Android's "Usage access" screen.
+pub fn open_usage_access_settings() {
+    if let Err(e) = with_env(|env, activity| env.call_method(activity, "openUsageAccessSettings", "()V", &[]).map(|_| ())) {
+        log::error!("could not open usage access settings: {e}");
+    }
+}
+
+/// Foreground time per package, see `crate::playtime::Report`. `Ok(None)`
+/// without usage access. Call it off the UI thread.
+pub fn play_time(packages: &[String]) -> Result<Option<crate::playtime::Report>, String> {
+    let flat = with_env(|env, activity| {
+        let array = env.new_object_array(packages.len() as i32, "java/lang/String", JObject::null())?;
+        for (i, p) in packages.iter().enumerate() {
+            let s = env.new_string(p)?;
+            env.set_object_array_element(&array, i as i32, s)?;
+        }
+        let result = env
+            .call_method(activity, "playTime", "([Ljava/lang/String;)[J", &[JValue::Object(&array)])?
+            .l()?;
+        if result.is_null() {
+            return Ok(None);
+        }
+        let result = jni::objects::JLongArray::from(result);
+        let len = env.get_array_length(&result)? as usize;
+        let mut buf = vec![0i64; len];
+        env.get_long_array_region(&result, 0, &mut buf)?;
+        Ok(Some(buf))
+    })?;
+    flat.map(|v| crate::playtime::Report::parse(&v, packages.len())).transpose()
+}

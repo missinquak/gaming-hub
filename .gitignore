@@ -14,5 +14,5 @@
 .DS_Store
 
 # Release build script and its signing key (back the key up!)
-/build-apk.sh
+# /build-apk.sh
 release.keystore.pass

@@ -1,7 +1,7 @@
 [package]
 name = "gaming-hub"
-version = "0.1.0"
-edition = "2026"
+version = "1.0.0"
+edition = "2024"
 license = "Apache-2.0"
 description = "A minimal game launcher for Android"
 rust-version = "1.85"
@@ -64,7 +64,7 @@ has_code = true
 # cargo-apk2 doesn't add an activity by itself. Slint needs a NativeActivity;
 # ours subclasses it to receive the photo picker's result.
 [[package.metadata.android.application.activity]]
-name = "dev.duck.gaminghub.MainActivity"
+name = "dev.deltashrimp.gaminghub.MainActivity"
 orientation = "portrait"
 config_changes = "orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
 launch_mode = "singleTop"
@@ -88,4 +88,9 @@ categories = ["android.intent.category.LAUNCHER"]
 actions = ["android.intent.action.MAIN"]
 categories = ["android.intent.category.LAUNCHER"]
 
-# No permissions needed: the system photo picker grants access to the picked photo only.
+# The system photo picker needs no permission: it grants access to the picked photo only.
+# Play-time tracking reads UsageStatsManager. This is a special access the user
+# grants in Android's "Usage access" settings; declaring it is what lists the
+# app there. Nothing is requested at install time.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.PACKAGE_USAGE_STATS"

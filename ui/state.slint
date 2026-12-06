@@ -44,7 +44,12 @@ export global AppState {
 
     // ---- Library / play time ----
     in property <[Game]> games;
+    // Most played in the last 30 days, `minutes-played` = those 30 days.
     in property <[Game]> top-games;
+    // Every library game with play time in the last 365 days (an estimate).
+    in property <[Game]> last-year-games;
+    // Set when the record starts later than 30 days ago, e.g. "29.11.".
+    in property <string> month-since;
     // Minutes played per weekday, Monday first.
     in property <[int]> week-minutes: [0, 0, 0, 0, 0, 0, 0];
     in property <int> week-max-minutes: 60;
@@ -65,6 +70,14 @@ export global AppState {
     // 0 = system, 1 = English, 2 = Russian, 3 = Czech
     in-out property <int> language: 0;
     in-out property <bool> playtime-tracking: false;
+    // Navigation bar size, 0.8 to 1.5.
+    in-out property <float> navbar-scale: 1.0;
+    // Room pages leave at the bottom for the navigation bar: its 16px margin,
+    // its height (64px at 100%) and 32px of breathing space.
+    out property <length> navbar-space: 48px + 64px * navbar-scale;
+    // Android's "Usage access" for this app, which play-time tracking needs.
+    in property <bool> usage-access: false;
+    callback request-usage-access();
     callback language-selected(int);
     // Animation settings live in the `Motion` global; this tells Rust to save.
     callback settings-changed();

@@ -26,6 +26,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     // Settings -> UI
     state.set_language(settings.language.index());
     state.set_playtime_tracking(settings.playtime_tracking);
+    state.set_navbar_scale(settings.navbar_scale as f32 / 100.0);
     let motion = ui.global::<MotionSettings>();
     motion.set_enabled(settings.animations);
     motion.set_style(settings.animation_style.index());
@@ -36,6 +37,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     // Library: detected games plus manually added apps (src/games.rs).
     crate::games::setup(&ui);
+    crate::playtime::setup(&ui);
     state.set_top_games(ModelRc::new(VecModel::<Game>::default()));
 
     let data = Rc::new(RefCell::new(Data { settings, profile }));
@@ -61,9 +63,15 @@ pub fn run() -> Result<(), slint::PlatformError> {
             let mut d = data.borrow_mut();
             d.settings.animations = motion.get_enabled();
             d.settings.animation_style = AnimationStyle::from_index(motion.get_style());
+            let tracking_changed = d.settings.playtime_tracking != state.get_playtime_tracking();
             d.settings.playtime_tracking = state.get_playtime_tracking();
             d.settings.theme_mode = ThemeMode::from_index(ui.global::<Theme>().get_mode());
+            d.settings.navbar_scale = (state.get_navbar_scale() * 100.0).round() as u32;
             d.settings.save();
+            drop(d);
+            if tracking_changed {
+                crate::playtime::refresh(&ui);
+            }
         }
     });
 

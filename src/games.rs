@@ -7,7 +7,7 @@
 //!   games they removed (so those don't come back on the next scan).
 //! - The scan runs on a background thread at start-up and every time the app
 //!   comes back to the foreground. Icons load after it, a few at a time.
-//! - Play time comes later, from `UsageStatsManager` when tracking is on.
+//! - Play time for these games: see `playtime.rs`, refreshed after every scan.
 
 use crate::{AppEntry, AppState, AppWindow, Game, Library};
 use serde::{Deserialize, Serialize};
@@ -170,6 +170,7 @@ fn scan(weak: slint::Weak<AppWindow>) {
                 }
                 Err(e) => log::error!("could not list installed apps: {e}"),
             }
+            crate::playtime::refresh(&ui);
             let lib = ui.global::<Library>();
             lib.set_loaded(true);
             if missing.is_empty() {
@@ -198,7 +199,11 @@ fn load_icons(weak: slint::Weak<AppWindow>, packages: Vec<String>) {
                 });
             });
         }
-        let _ = weak.upgrade_in_event_loop(|ui| ui.global::<Library>().set_scanning(false));
+        let _ = weak.upgrade_in_event_loop(|ui| {
+            ui.global::<Library>().set_scanning(false);
+            // "Most played" copies the game icons, so refresh it now that they're in.
+            crate::playtime::refresh(&ui);
+        });
         SCANNING.store(false, Ordering::Release);
     });
 }

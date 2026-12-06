@@ -6,6 +6,7 @@ mod app;
 mod games;
 mod i18n;
 mod platform;
+mod playtime;
 mod profile;
 mod settings;
 mod storage;

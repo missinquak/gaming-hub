@@ -1,0 +1,51 @@
+// Horizontal swiping between the three pages.
+//
+// Each page puts its content in a PageSwipe that sits *inside* its Flickable,
+// not around it. A SwipeGestureHandler holds a press back from its children
+// for 100 ms to see whether it becomes a swipe, so a Flickable inside one
+// never saw the start of a fast fling and only slow drags scrolled.
+// The page Flickables also stop scrolling while a page swipe is going on.
+import { MotionSettings } from "../theme/theme.slint";
+import { AppState } from "../state.slint";
+
+export global Pager {
+    // How far the finger has dragged the pages, while `swiping`.
+    in-out property <length> drag;
+    in-out property <bool> swiping;
+}
+
+export component PageSwipe inherits SwipeGestureHandler {
+    in property <length> page-width;
+    // A band (in this item's coordinates) where a horizontal drag belongs to a
+    // control, such as a slider, and must not change the page.
+    in property <length> no-swipe-y;
+    in property <length> no-swipe-height: 0px;
+    property <bool> on-control: no-swipe-height > 0
+        && self.pressed-position.y >= no-swipe-y
+        && self.pressed-position.y < no-swipe-y + no-swipe-height;
+    // With animations off, a swipe can't follow the finger smoothly,
+    // so pages change only through the navigation bar.
+    enabled: MotionSettings.enabled;
+    handle-swipe-left: AppState.page < 2 && !on-control;
+    handle-swipe-right: AppState.page > 0 && !on-control;
+
+    moved => {
+        if self.swiping {
+            Pager.swiping = true;
+            Pager.drag = self.current-position.x - self.pressed-position.x;
+        }
+    }
+    swiped => {
+        Pager.swiping = false;
+        Pager.drag = 0px;
+        if self.current-position.x - self.pressed-position.x < -root.page-width * 0.2 {
+            AppState.page = min(2, AppState.page + 1);
+        } else if self.current-position.x - self.pressed-position.x > root.page-width * 0.2 {
+            AppState.page = max(0, AppState.page - 1);
+        }
+    }
+    cancelled => {
+        Pager.swiping = false;
+        Pager.drag = 0px;
+    }
+}

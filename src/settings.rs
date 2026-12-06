@@ -107,6 +107,8 @@ pub struct Settings {
     /// Theme ids (see src/themes) used in dark and in light mode.
     pub dark_theme: String,
     pub light_theme: String,
+    /// Navigation bar size in percent (80-150).
+    pub navbar_scale: u32,
     // Reserved for later phases: font.
 }
 
@@ -120,18 +122,29 @@ impl Default for Settings {
             theme_mode: ThemeMode::System,
             dark_theme: crate::themes::DEFAULT_DARK.into(),
             light_theme: crate::themes::DEFAULT_LIGHT.into(),
+            navbar_scale: 100,
         }
     }
 }
 
 impl Settings {
+    pub const NAVBAR_SCALE: std::ops::RangeInclusive<u32> = 80..=150;
+
     pub fn load() -> Self {
-        crate::storage::load_json(FILE)
+        let mut s: Self = crate::storage::load_json(FILE);
+        s.navbar_scale = clamp_scale(s.navbar_scale);
+        s
     }
 
     pub fn save(&self) {
-        if let Err(e) = crate::storage::save_json(FILE, self) {
+        let mut s = self.clone();
+        s.navbar_scale = clamp_scale(s.navbar_scale);
+        if let Err(e) = crate::storage::save_json(FILE, &s) {
             log::error!("could not save settings: {e}");
         }
     }
+}
+
+fn clamp_scale(percent: u32) -> u32 {
+    percent.clamp(*Settings::NAVBAR_SCALE.start(), *Settings::NAVBAR_SCALE.end())
 }

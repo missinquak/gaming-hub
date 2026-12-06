@@ -124,8 +124,8 @@ msgid "No games played yet"
 msgstr "Вы ещё не играли"
 
 #: ui/pages/profile.slint:175
-msgid "Your most played games will show up here."
-msgstr "Здесь появятся игры, в которые вы играете больше всего."
+msgid "Your most played games of the last 30 days will show up here."
+msgstr "Здесь появятся игры, в которые вы больше всего играли за последние 30 дней."
 
 #: ui/pages/settings.slint:11
 msgid "System default"
@@ -315,3 +315,39 @@ msgstr "Тёмная тема"
 #: ui/pages/settings.slint ui/sheets/theme-picker.slint
 msgid "Light theme"
 msgstr "Светлая тема"
+
+msgid "Usage access is needed"
+msgstr "Нужен доступ к истории использования"
+
+msgid "Allow access"
+msgstr "Разрешить доступ"
+
+msgid "Allow usage access"
+msgstr "Разрешить доступ к истории использования"
+
+msgid "Android only shares how long apps were open after you allow usage access for Gaming Hub."
+msgstr "Android сообщает, сколько времени были открыты приложения, только после того как вы разрешите Gaming Hub доступ к истории использования."
+
+msgid "Last 30 days"
+msgstr "За 30 дней"
+
+msgid "Since {0}"
+msgstr "С {0}"
+
+msgid "Last year"
+msgstr "За последний год"
+
+msgid "Approximate"
+msgstr "Примерно"
+
+msgid "No play time yet"
+msgstr "Игрового времени пока нет"
+
+msgid "Each game's play time over the last year will show up here."
+msgstr "Здесь появится время в каждой игре за последний год."
+
+msgid "Navigation bar size"
+msgstr "Размер панели навигации"
+
+msgid "{}%"
+msgstr "{}%"

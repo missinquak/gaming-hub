@@ -68,3 +68,14 @@ pub fn app_icon(_package: &str, _size: u32) -> Option<slint::SharedPixelBuffer<s
 }
 
 pub fn set_resume_hook(_hook: impl Fn() + Send + 'static) {}
+
+/// No usage stats on the desktop.
+pub fn has_usage_access() -> bool {
+    false
+}
+
+pub fn open_usage_access_settings() {}
+
+pub fn play_time(_packages: &[String]) -> Result<Option<crate::playtime::Report>, String> {
+    Ok(None)
+}
