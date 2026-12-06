@@ -110,7 +110,7 @@ desktop, so "Choose from gallery" takes the newest image in `~/Pictures`.
 Press `Esc` for Android's back button.
 
 <details>
-  <summary><h2>Technical info</h2></summary>
+  <summary>## Technical info</summary>
 
 The APK settings (package name, label, min SDK 29 / Android 10, permissions)
 live in `[package.metadata.android]` in `Cargo.toml`. Change the package name
