@@ -29,6 +29,9 @@ export global AppState {
     in property <int> avatar-builtin: 4;
     in property <int> avatar-icon: 0;
     in property <image> avatar-photo;
+    // Glow behind the avatar: Material You primary of the picture (Rust).
+    in property <color> avatar-glow-dark: #a8c7fa;
+    in property <color> avatar-glow-light: #0b57d0;
     out property <int> nickname-max-length: 24;
 
     // Draft used by the profile editor. Rust fills `draft-photo` after a pick.

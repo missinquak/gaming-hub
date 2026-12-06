@@ -122,3 +122,38 @@ impl Profile {
         }
     }
 }
+
+// ---------- Avatar glow ----------
+
+use material_colors::{
+    color::Argb,
+    quantize::{Quantizer, QuantizerCelebi},
+    score::Score,
+    theme::ThemeBuilder,
+};
+
+/// The colour a photo would give a Material You theme: the same quantizer
+/// and scoring that matugen (and Android's wallpaper colours) use.
+pub fn photo_source_color(img: &RgbaImage) -> slint::Color {
+    // Quantizing is quadratic-ish in pixels; 64x64 keeps it to a few ms.
+    let small = image::imageops::resize(img, 64, 64, FilterType::Triangle);
+    let pixels: Vec<Argb> = small
+        .pixels()
+        .filter(|p| p.0[3] == 255)
+        .map(|p| Argb::new(255, p.0[0], p.0[1], p.0[2]))
+        .collect();
+    if pixels.is_empty() {
+        return slint::Color::from_rgb_u8(0x42, 0x85, 0xf4);
+    }
+    let result = QuantizerCelebi::quantize(&pixels, 128);
+    let c = Score::score(&result.color_to_count, None, None, None)[0];
+    slint::Color::from_rgb_u8(c.red, c.green, c.blue)
+}
+
+/// The Material You `primary` colour for `source`, in the dark and the light scheme.
+pub fn glow_colors(source: slint::Color) -> (slint::Color, slint::Color) {
+    let theme = ThemeBuilder::with_source(Argb::new(255, source.red(), source.green(), source.blue())).build();
+    let c = |a: Argb| slint::Color::from_rgb_u8(a.red, a.green, a.blue);
+    (c(theme.schemes.dark.primary), c(theme.schemes.light.primary))
+}
+

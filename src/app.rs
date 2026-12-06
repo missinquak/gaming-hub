@@ -3,7 +3,7 @@
 use crate::profile::{self, Avatar, Profile};
 use crate::settings::{AnimationStyle, Language, Settings, ThemeMode};
 use crate::{AppState, AppWindow, AvatarKind, Game, MotionSettings, Theme, ThemeInfo};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -239,23 +239,34 @@ fn show_themes(ui: &AppWindow, settings: &Settings) {
 fn show_profile(ui: &AppWindow, p: &Profile) {
     let state = ui.global::<AppState>();
     state.set_nickname(p.nickname.clone().into());
-    match p.avatar {
+    let accent = |index: i32| {
+        ui.global::<Theme>().get_accents().row_data(index.max(0) as usize).unwrap_or_default()
+    };
+    // The glow behind the avatar uses the Material You primary colour of the
+    // photo, or of the built-in icon's accent colour.
+    let source = match p.avatar {
         Avatar::Builtin { index, icon } => {
             state.set_avatar_kind(AvatarKind::Builtin);
             state.set_avatar_builtin(index as i32);
             state.set_avatar_icon((icon as i32).min(profile::AVATAR_ICON_COUNT - 1));
+            accent(index as i32)
         }
         Avatar::Photo => match profile::load_photo() {
             Some(img) => {
                 state.set_avatar_kind(AvatarKind::Photo);
                 state.set_avatar_photo(profile::to_slint_image(&img));
+                profile::photo_source_color(&img)
             }
             None => {
                 state.set_avatar_kind(AvatarKind::Builtin);
                 state.set_avatar_builtin(Profile::default_builtin());
                 state.set_avatar_icon(0);
+                accent(Profile::default_builtin())
             }
         },
-    }
+    };
+    let (dark, light) = profile::glow_colors(source);
+    state.set_avatar_glow_dark(dark);
+    state.set_avatar_glow_light(light);
 }
 

@@ -69,12 +69,32 @@ export component ProfilePage inherits Rectangle {
                     spacing: 12px;
                     HorizontalLayout {
                         alignment: center;
-                        Avatar {
-                            size: 112px;
-                            kind: AppState.avatar-kind;
-                            builtin-index: AppState.avatar-builtin;
-                            builtin-icon: AppState.avatar-icon;
-                            photo: AppState.avatar-photo;
+                        Rectangle {
+                            width: 112px;
+                            height: 112px;
+                            // Soft glow in the picture's Material You primary colour,
+                            // as drawn in Figma for a 412px-wide screen: a 600px circle centred
+                            // 104px above the avatar, fading linearly to transparent. Size and
+                            // offset scale with the screen width.
+                            Rectangle {
+                                property <color> glow: Theme.is-dark ? AppState.avatar-glow-dark : AppState.avatar-glow-light;
+                                property <float> scale: root.width / 412px;
+                                width: 600px * scale;
+                                height: self.width;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2 - 104px * scale;
+                                // The circle's edge is at 70.7% of Slint's gradient ray.
+                                background: @radial-gradient(circle,
+                                    glow 0%,
+                                    glow.with-alpha(0) 70.7%);
+                            }
+                            Avatar {
+                                size: 112px;
+                                kind: AppState.avatar-kind;
+                                builtin-index: AppState.avatar-builtin;
+                                builtin-icon: AppState.avatar-icon;
+                                photo: AppState.avatar-photo;
+                            }
                         }
                     }
                     Text {

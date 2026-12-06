@@ -27,15 +27,16 @@ export component SettingsPage inherits Rectangle {
     ];
 
     Flickable {
-        interactive: !Pager.swiping;
+        // Not while the slider is dragged, so a diagonal drag doesn't scroll.
+        interactive: !Pager.swiping && !navbar-slider.dragging;
         content-height: swipe.height;
 
         swipe := PageSwipe {
             page-width: root.width;
             width: root.width;
             // Dragging the navigation bar slider must not swipe to the games page.
-            no-swipe-y: navbar-slider.absolute-position.y - self.absolute-position.y - 8px;
-            no-swipe-height: navbar-slider.height + 16px;
+            no-swipe-y: navbar-slider.absolute-position.y - self.absolute-position.y - 16px;
+            no-swipe-height: navbar-slider.height + 32px;
             height: max(root.height, content.preferred-height);
 
             content := VerticalLayout {

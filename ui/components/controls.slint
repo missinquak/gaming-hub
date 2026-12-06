@@ -135,8 +135,13 @@ export component Slider inherits Rectangle {
     property <float> fraction: (value - minimum) / max(0.0001, maximum - minimum);
     property <length> handle-x: fraction * (self.width - 4px);
     property <length> gap: 6px;
+    // The touch target reaches this far past the track on every side.
+    property <length> reach: 16px;
+    // True while a finger is on the slider. Put the surrounding Flickable's
+    // `interactive` on it, or a slightly diagonal drag scrolls the page.
+    out property <bool> dragging: touch.pressed;
 
-    height: 44px;
+    height: 48px;
 
     // Active part (left of the handle).
     Rectangle {
@@ -159,14 +164,19 @@ export component Slider inherits Rectangle {
         x: handle-x;
         width: touch.pressed ? 2px : 4px;
         height: 44px;
+        y: (parent.height - self.height) / 2;
         border-radius: 2px;
         background: Theme.colors.primary-container;
         animate width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
     }
 
     touch := TouchArea {
+        x: -root.reach;
+        y: -root.reach;
+        width: root.width + 2 * root.reach;
+        height: root.height + 2 * root.reach;
         function update() {
-            root.changed(root.minimum + clamp(self.mouse-x / root.width, 0, 1) * (root.maximum - root.minimum));
+            root.changed(root.minimum + clamp((self.mouse-x - root.reach) / root.width, 0, 1) * (root.maximum - root.minimum));
         }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down {
