@@ -1,0 +1,197 @@
+// Crop screen: move and zoom the picked photo inside a circle.
+// Shown after the system photo picker returns.
+import { Theme, Type, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon } from "../components/buttons.slint";
+import { Slider } from "../components/controls.slint";
+import { TopAppBar } from "../components/containers.slint";
+import { AppState } from "../state.slint";
+
+export component CropSheet inherits Rectangle {
+    in property <bool> open;
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback close();
+    callback done();
+
+    // Image size in pixels.
+    property <float> iw: max(1, AppState.crop-source.width);
+    property <float> ih: max(1, AppState.crop-source.height);
+
+    // Crop circle diameter, and the zoom at which the photo just covers it.
+    property <length> d: min(self.width - 48px, 360px);
+    property <float> base: (d / 1px) / min(iw, ih);
+    out property <float> zoom: 1;
+    property <float> max-zoom: 5;
+    // Displayed image size and its offset relative to the circle's top-left.
+    property <length> shown-w: iw * base * zoom * 1px;
+    property <length> shown-h: ih * base * zoom * 1px;
+    out property <length> off-x;
+    out property <length> off-y;
+
+    function clamp-offsets() {
+        off-x = clamp(off-x, d - shown-w, 0px);
+        off-y = clamp(off-y, d - shown-h, 0px);
+    }
+    // Zoom while keeping the point under the circle's centre in place.
+    function set-zoom(z: float) {
+        let old = zoom;
+        let nz = clamp(z, 1, max-zoom);
+        off-x = d / 2 - (d / 2 - off-x) * nz / old;
+        off-y = d / 2 - (d / 2 - off-y) * nz / old;
+        zoom = nz;
+        clamp-offsets();
+    }
+    // Called whenever a new photo arrives.
+    public function reset() {
+        zoom = 1;
+        off-x = (d - shown-w) / 2;
+        off-y = (d - shown-h) / 2;
+    }
+    // The chosen square in image pixels: x, y, size.
+    public function report() {
+        AppState.crop-done(-off-x / 1px / (base * zoom), -off-y / 1px / (base * zoom), (d / 1px) / (base * zoom));
+    }
+
+    background: Theme.colors.surface;
+    y: open ? 0px : self.height;
+    animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+    TouchArea { }
+
+    VerticalLayout {
+        padding-top: safe-top;
+        padding-bottom: safe-bottom + 24px;
+        spacing: 16px;
+
+        TopAppBar {
+            title: @tr("Crop photo");
+            navigation-icon: Icons.close;
+            action-text: @tr("Done");
+            navigate => { root.close(); }
+            action => {
+                root.report();
+                root.done();
+            }
+        }
+
+        // ---- Crop area ----
+        area := Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            property <length> cx: (self.width - d) / 2;
+            property <length> cy: (self.height - d) / 2;
+
+            // The whole photo, dimmed outside the circle.
+            Image {
+                x: area.cx + off-x;
+                y: area.cy + off-y;
+                width: shown-w;
+                height: shown-h;
+                source: AppState.crop-source;
+                image-fit: fill;
+                opacity: 0.35;
+            }
+            // The part inside the circle, at full brightness.
+            Rectangle {
+                x: area.cx;
+                y: area.cy;
+                width: d;
+                height: d;
+                border-radius: d / 2;
+                clip: true;
+                Image {
+                    x: off-x;
+                    y: off-y;
+                    width: shown-w;
+                    height: shown-h;
+                    source: AppState.crop-source;
+                    image-fit: fill;
+                }
+            }
+            Rectangle {
+                x: area.cx;
+                y: area.cy;
+                width: d;
+                height: d;
+                border-radius: d / 2;
+                border-width: 2px;
+                border-color: Theme.colors.on-surface;
+            }
+
+            // Pinch to zoom, drag to move.
+            pinch := ScaleRotateGestureHandler {
+                property <float> start-zoom;
+                started => { start-zoom = zoom; }
+                updated => { set-zoom(start-zoom * self.scale); }
+
+                TouchArea {
+                    property <length> start-x;
+                    property <length> start-y;
+                    property <length> grab-x;
+                    property <length> grab-y;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down {
+                            start-x = off-x;
+                            start-y = off-y;
+                            grab-x = self.mouse-x;
+                            grab-y = self.mouse-y;
+                        }
+                    }
+                    moved => {
+                        if pinch.active {
+                            // Re-anchor so the drag doesn't jump when a finger lifts.
+                            start-x = off-x;
+                            start-y = off-y;
+                            grab-x = self.mouse-x;
+                            grab-y = self.mouse-y;
+                        } else {
+                            off-x = start-x + self.mouse-x - grab-x;
+                            off-y = start-y + self.mouse-y - grab-y;
+                            clamp-offsets();
+                        }
+                    }
+                    scroll-event(e) => {
+                        set-zoom(zoom * (e.delta-y > 0 ? 1.1 : 1 / 1.1));
+                        accept
+                    }
+                }
+            }
+        }
+
+        // ---- Zoom slider ----
+        HorizontalLayout {
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 16px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                source: Icons.image;
+                size: 18px;
+                colorize: Theme.colors.on-surface-variant;
+            }
+            Slider {
+                horizontal-stretch: 1;
+                minimum: 1;
+                maximum: max-zoom;
+                value: zoom;
+                changed(v) => { set-zoom(v); }
+            }
+            Icon {
+                y: (parent.height - self.height) / 2;
+                source: Icons.image;
+                size: 26px;
+                colorize: Theme.colors.on-surface-variant;
+            }
+        }
+
+        Text {
+            text: @tr("Drag to move, pinch to zoom");
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-size: Type.body-medium;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface-variant;
+        }
+    }
+}

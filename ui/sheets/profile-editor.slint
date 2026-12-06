@@ -1,0 +1,171 @@
+// Full-screen sheet for editing the nickname and the profile picture.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer, TonalButton } from "../components/buttons.slint";
+import { TopAppBar, SectionHeader } from "../components/containers.slint";
+import { TextField } from "../components/text-field.slint";
+import { Avatar, AvatarKind } from "../components/avatar.slint";
+import { AppState } from "../state.slint";
+
+component AvatarChoice inherits Rectangle {
+    in property <bool> selected;
+    in property <AvatarKind> kind;
+    in property <int> builtin-index;
+    in property <int> builtin-icon;
+    in property <image> photo;
+    callback clicked();
+
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    border-width: selected ? 3px : 0px;
+    border-color: Theme.colors.primary;
+    animate border-width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+
+    Avatar {
+        size: selected ? 46px : 52px;
+        animate size { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        kind: root.kind;
+        builtin-index: root.builtin-index;
+        builtin-icon: root.builtin-icon;
+        photo: root.photo;
+    }
+    StateLayer {
+        border-radius: 30px;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ProfileEditor inherits Rectangle {
+    in property <bool> open;
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback close();
+    callback save();
+    callback choose-photo();
+
+    property <length> choice-gap: 12px;
+    property <int> columns: max(1, floor((self.width - 32px + choice-gap) / (60px + choice-gap)));
+
+    background: Theme.colors.surface;
+    y: open ? 0px : self.height;
+    animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+    // Block clicks from reaching the pages underneath.
+    TouchArea { }
+
+    VerticalLayout {
+        padding-top: safe-top;
+
+        TopAppBar {
+            title: @tr("Edit profile");
+            navigation-icon: Icons.close;
+            action-text: @tr("Save");
+            action-enabled: AppState.draft-nickname.character-count <= AppState.nickname-max-length;
+            navigate => {
+                nickname.unfocus();
+                root.close();
+            }
+            action => {
+                nickname.unfocus();
+                root.save();
+            }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: form.preferred-height;
+
+            form := VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: safe-bottom + 32px;
+                spacing: 16px;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Avatar {
+                        size: 128px;
+                        kind: AppState.draft-kind;
+                        builtin-index: AppState.draft-builtin;
+                        builtin-icon: AppState.draft-icon;
+                        photo: AppState.draft-photo;
+                    }
+                }
+
+                nickname := TextField {
+                    label: @tr("Nickname");
+                    text <=> AppState.draft-nickname;
+                    max-length: AppState.nickname-max-length;
+                }
+
+                SectionHeader { text: @tr("Colour"); }
+                Rectangle {
+                    height: ceil(Theme.accents.length / columns) * (60px + choice-gap) - choice-gap;
+                    for accent[i] in Theme.accents: AvatarChoice {
+                        x: mod(i, columns) * (60px + choice-gap);
+                        y: floor(i / columns) * (60px + choice-gap);
+                        kind: AvatarKind.builtin;
+                        builtin-index: i;
+                        builtin-icon: AppState.draft-icon;
+                        selected: AppState.draft-kind == AvatarKind.builtin && AppState.draft-builtin == i;
+                        clicked => {
+                            AppState.draft-kind = AvatarKind.builtin;
+                            AppState.draft-builtin = i;
+                        }
+                    }
+                }
+
+                SectionHeader { text: @tr("Icon"); }
+                Rectangle {
+                    height: ceil(Icons.avatars.length / columns) * (60px + choice-gap) - choice-gap;
+                    for icon[i] in Icons.avatars: AvatarChoice {
+                        x: mod(i, columns) * (60px + choice-gap);
+                        y: floor(i / columns) * (60px + choice-gap);
+                        kind: AvatarKind.builtin;
+                        builtin-index: AppState.draft-builtin;
+                        builtin-icon: i;
+                        selected: AppState.draft-kind == AvatarKind.builtin && AppState.draft-icon == i;
+                        clicked => {
+                            AppState.draft-kind = AvatarKind.builtin;
+                            AppState.draft-icon = i;
+                        }
+                    }
+                }
+
+                SectionHeader { text: @tr("Photo"); }
+                HorizontalLayout {
+                    spacing: 16px;
+                    if AppState.draft-has-photo: AvatarChoice {
+                        kind: AvatarKind.photo;
+                        photo: AppState.draft-photo;
+                        selected: AppState.draft-kind == AvatarKind.photo;
+                        clicked => { AppState.draft-kind = AvatarKind.photo; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: start;
+                            TonalButton {
+                                text: @tr("Choose from gallery");
+                                icon: Icons.image;
+                                has-icon: true;
+                                clicked => {
+                                    nickname.unfocus();
+                                    root.choose-photo();
+                                }
+                            }
+                        }
+                    }
+                }
+                Text {
+                    text: @tr("The cropped photo is copied into the app, so your profile keeps it even if you delete the original.");
+                    font-size: Type.body-small;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface-variant;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

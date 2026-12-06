@@ -1,0 +1,133 @@
+// Floating pill navigation bar from the Figma mock-up.
+// [profile]  [ centre pill ]  [settings]
+// The side button of the open page grows into an accent pill with a back arrow;
+// tapping it returns to the main page.
+import { Theme, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer } from "buttons.slint";
+
+component SideButton inherits Rectangle {
+    in property <bool> active;
+    in property <image> icon;
+    in property <image> arrow;
+    in property <bool> arrow-first;
+    callback clicked();
+
+    height: 48px;
+    border-radius: 24px;
+    clip: true;
+    background: active ? Theme.colors.primary-container : Theme.colors.primary-container.with-alpha(0);
+    animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+    property <color> fg: active ? Theme.colors.on-primary-container : Theme.colors.on-surface-variant;
+    property <length> arrow-size: active ? 22px : 0px;
+    animate arrow-size { duration: Motion.spatial; easing: Motion.spatial-easing; }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: 0px;
+        if arrow-first: Icon {
+            y: (parent.height - self.height) / 2;
+            source: arrow;
+            size: arrow-size;
+            colorize: fg;
+        }
+        Icon {
+            y: (parent.height - self.height) / 2;
+            source: icon;
+            size: 28px;
+            colorize: fg;
+        }
+        if !arrow-first: Icon {
+            y: (parent.height - self.height) / 2;
+            source: arrow;
+            size: arrow-size;
+            colorize: fg;
+        }
+    }
+
+    StateLayer {
+        tint: fg;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component NavBar inherits Rectangle {
+    in property <int> page;
+    // Accessible names, translated by the caller.
+    in property <string> profile-label;
+    in property <string> home-label;
+    in property <string> settings-label;
+    callback navigate(int);
+
+    property <length> pad: 8px;
+    property <length> small: 48px;
+    property <length> big: 96px;
+
+    width: 264px;
+    height: 64px;
+    border-radius: self.height / 2;
+    background: Theme.colors.surface-container-high;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 6px;
+    drop-shadow-color: #000000a0;
+
+    left := SideButton {
+        x: pad;
+        y: pad;
+        width: page == 0 ? big : small;
+        animate width { duration: Motion.spatial; easing: Motion.spatial-easing; }
+        active: page == 0;
+        icon: Icons.profile;
+        arrow: Icons.arrow-right;
+        arrow-first: false;
+        accessible-role: button;
+        accessible-label: profile-label;
+        clicked => { root.navigate(page == 0 ? 1 : 0); }
+    }
+
+    right := SideButton {
+        width: page == 2 ? big : small;
+        x: root.width - pad - self.width;
+        y: pad;
+        animate width { duration: Motion.spatial; easing: Motion.spatial-easing; }
+        active: page == 2;
+        icon: Icons.settings;
+        arrow: Icons.arrow-left;
+        arrow-first: true;
+        accessible-role: button;
+        accessible-label: settings-label;
+        clicked => { root.navigate(page == 2 ? 1 : 2); }
+    }
+
+    // The centre pill. It mostly decorates (as in the mock-up), shows which page
+    // is open, and takes you home when tapped.
+    centre := Rectangle {
+        x: left.x + left.width + pad;
+        y: pad;
+        width: right.x - pad - self.x;
+        height: 48px;
+        border-radius: 24px;
+        background: page == 1 ? Theme.colors.surface-container-highest : Theme.colors.surface-container-highest.with-alpha(0.5);
+        clip: true;
+        accessible-role: button;
+        accessible-label: home-label;
+        animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            for i in 3: Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: i == page ? 20px : 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: i == page ? Theme.colors.primary : Theme.colors.on-surface-variant.with-alpha(0.5);
+                animate width { duration: Motion.spatial; easing: Motion.spatial-easing; }
+                animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+            }
+        }
+
+        StateLayer { clicked => { root.navigate(1); } }
+    }
+}

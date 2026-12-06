@@ -1,0 +1,91 @@
+[package]
+name = "gaming-hub"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "A minimal game launcher for Android"
+rust-version = "1.85"
+
+[lib]
+name = "gaming_hub"
+crate-type = ["cdylib", "rlib"]
+
+# Desktop entry point, handy for quick UI testing (`cargo run`).
+[[bin]]
+name = "gaming-hub"
+path = "src/main.rs"
+
+[dependencies]
+slint = "1.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19", features = ["backend-android-activity-06"] }
+jni = "0.21"
+android_logger = "0.15"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+dirs = "6"
+sys-locale = "0.3"
+env_logger = "0.11"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
+
+# ---- Android packaging (read by cargo-apk / cargo-apk2) ----
+[package.metadata.android]
+package = "dev.duck.gaminghub"
+apk_name = "gaming-hub"
+build_targets = ["aarch64-linux-android"]
+# MainActivity (a small NativeActivity subclass) opens the system photo picker.
+java_sources = "android/java"
+# Launcher icon (adaptive, from the Figma "Icon" frame).
+resources = "android/res"
+
+[package.metadata.android.sdk]
+min_sdk_version = 29
+target_sdk_version = 35
+
+[package.metadata.android.application]
+label = "Gaming Hub"
+icon = "@mipmap/ic_launcher"
+theme = "@android:style/Theme.Material.NoActionBar"
+has_code = true
+
+# cargo-apk2 doesn't add an activity by itself. Slint needs a NativeActivity;
+# ours subclasses it to receive the photo picker's result.
+[[package.metadata.android.application.activity]]
+name = "dev.duck.gaminghub.MainActivity"
+orientation = "portrait"
+config_changes = "orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+launch_mode = "singleTop"
+window_soft_input_mode = "adjustResize"
+exported = true
+
+# Which .so the NativeActivity loads. cargo-apk2 fills in the [lib] name
+# (gaming_hub) when the value is left out; spelled out here for clarity.
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "gaming_hub"
+
+# Show the app in the launcher.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# Game detection: lets the PackageManager list every app that has a launcher
+# icon (Android 11+ package visibility), without QUERY_ALL_PACKAGES.
+[[package.metadata.android.queries.intent]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# No permissions needed: the system photo picker grants access to the picked photo only.

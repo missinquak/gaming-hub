@@ -1,0 +1,317 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: gaming-hub\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#: ui/app.slint:133
+msgid "Profile"
+msgstr "Profil"
+
+#: ui/app.slint:134 ui/pages/main.slint:63
+msgid "Games"
+msgstr "Hry"
+
+#: ui/app.slint:135 ui/pages/settings.slint:37
+msgid "Settings"
+msgstr "Nastavení"
+
+#: ui/app.slint:165 ui/pages/settings.slint:49
+msgid "App language"
+msgstr "Jazyk aplikace"
+
+#: ui/app.slint:166
+msgid "Close"
+msgstr "Zavřít"
+
+#: ui/app.slint:203
+msgid "OK"
+msgstr "OK"
+
+#: ui/app.slint:212 ui/pages/settings.slint:130
+msgid "Version {}"
+msgstr "Verze {}"
+
+#: ui/app.slint:218
+msgid ""
+"A minimal game launcher. No accounts, no streaks, no online games. "
+"Everything stays on your device."
+msgstr ""
+"Minimalistický spouštěč her. Žádné účty, série ani online hry. Vše zůstává "
+"ve vašem zařízení."
+
+#: ui/app.slint:225
+msgid "Icons: SVG Repo (Game Menu Icons). License: Apache-2.0."
+msgstr "Ikony: SVG Repo (Game Menu Icons). Licence: Apache-2.0."
+
+#: ui/pages/main.slint:69
+msgid "{n} game"
+msgid_plural "{n} games"
+msgstr[0] "{n} hra"
+msgstr[1] "{n} hry"
+msgstr[2] "{n} her"
+
+#: ui/pages/main.slint:83
+msgid "No games yet"
+msgstr "Zatím žádné hry"
+
+#: ui/pages/main.slint:84
+msgid "Installed games will appear here once game detection is added."
+msgstr "Nainstalované hry se tu zobrazí, jakmile přibude jejich vyhledávání."
+
+#: ui/pages/profile.slint:10
+msgid "Mon"
+msgstr "Po"
+
+#: ui/pages/profile.slint:10
+msgid "Tue"
+msgstr "Út"
+
+#: ui/pages/profile.slint:10
+msgid "Wed"
+msgstr "St"
+
+#: ui/pages/profile.slint:10
+msgid "Thu"
+msgstr "Čt"
+
+#: ui/pages/profile.slint:10
+msgid "Fri"
+msgstr "Pá"
+
+#: ui/pages/profile.slint:10
+msgid "Sat"
+msgstr "So"
+
+#: ui/pages/profile.slint:10
+msgid "Sun"
+msgstr "Ne"
+
+#: ui/pages/profile.slint:73
+msgid "Player"
+msgstr "Hráč"
+
+#: ui/pages/profile.slint:83 ui/sheets/profile-editor.slint:58
+msgid "Edit profile"
+msgstr "Upravit profil"
+
+#: ui/pages/profile.slint:104
+msgid "This week"
+msgstr "Tento týden"
+
+#: ui/pages/profile.slint:113 ui/pages/profile.slint:208
+msgid "{0} h {1} min"
+msgstr "{0} h {1} min"
+
+#: ui/pages/profile.slint:130
+msgid "Play-time tracking is off"
+msgstr "Sledování herního času je vypnuté"
+
+#: ui/pages/profile.slint:140
+msgid "Turn on in Settings"
+msgstr "Zapnout v Nastavení"
+
+#: ui/pages/profile.slint:162
+msgid "Most played"
+msgstr "Nejhranější"
+
+#: ui/pages/profile.slint:174
+msgid "No games played yet"
+msgstr "Zatím jste nic nehráli"
+
+#: ui/pages/profile.slint:175
+msgid "Your most played games will show up here."
+msgstr "Zde se zobrazí hry, které hrajete nejvíc."
+
+#: ui/pages/settings.slint:11
+msgid "System default"
+msgstr "Podle systému"
+
+#: ui/pages/settings.slint:21
+msgid "Springy and lively, with a little bounce."
+msgstr "Živé a pružné, s lehkým odskokem."
+
+#: ui/pages/settings.slint:22
+msgid "Standard Material motion, quick and smooth."
+msgstr "Standardní pohyb Material, rychlý a plynulý."
+
+#: ui/pages/settings.slint:23
+msgid "Slower and softer, without bounce."
+msgstr "Pomalejší a jemnější, bez odskoku."
+
+#: ui/pages/settings.slint:44
+msgid "General"
+msgstr "Obecné"
+
+#: ui/pages/settings.slint:59 ui/pages/settings.slint:64
+msgid "Animations"
+msgstr "Animace"
+
+#: ui/pages/settings.slint:65
+msgid "Animate pages, buttons and dialogs"
+msgstr "Animovat stránky, tlačítka a dialogy"
+
+#: ui/pages/settings.slint:81
+msgid "Animation style"
+msgstr "Styl animací"
+
+#: ui/pages/settings.slint:91
+msgid "Expressive"
+msgstr "Výrazný"
+
+#: ui/pages/settings.slint:91
+msgid "Normal"
+msgstr "Normální"
+
+#: ui/pages/settings.slint:91
+msgid "Calm"
+msgstr "Klidný"
+
+#: ui/pages/settings.slint:103
+msgid "Play time"
+msgstr "Herní čas"
+
+#: ui/pages/settings.slint:107
+msgid "Track play time"
+msgstr "Sledovat herní čas"
+
+#: ui/pages/settings.slint:108
+msgid "Record how long you play each game. Data stays on this device."
+msgstr ""
+"Zaznamenávat, jak dlouho hrajete jednotlivé hry. Data zůstávají v tomto "
+"zařízení."
+
+#: ui/pages/settings.slint:125
+msgid "About"
+msgstr "O aplikaci"
+
+#: ui/pages/settings.slint:129
+msgid "About Gaming Hub"
+msgstr "O aplikaci Gaming Hub"
+
+#: ui/sheets/crop.slint:67
+msgid "Crop photo"
+msgstr "Oříznout fotku"
+
+#: ui/sheets/crop.slint:69
+msgid "Done"
+msgstr "Hotovo"
+
+#: ui/sheets/crop.slint:189
+msgid "Drag to move, pinch to zoom"
+msgstr "Táhnutím posunete, sevřením prstů přiblížíte"
+
+#: ui/sheets/profile-editor.slint:60
+msgid "Save"
+msgstr "Uložit"
+
+#: ui/sheets/profile-editor.slint:88
+msgid "Nickname"
+msgstr "Přezdívka"
+
+#: ui/sheets/profile-editor.slint:93
+msgid "Colour"
+msgstr "Barva"
+
+msgid "Icon"
+msgstr "Ikona"
+
+#: ui/sheets/profile-editor.slint:109
+msgid "Photo"
+msgstr "Fotka"
+
+#: ui/sheets/profile-editor.slint:123
+msgid "Choose from gallery"
+msgstr "Vybrat z galerie"
+
+#: ui/sheets/profile-editor.slint:132
+msgid ""
+"The cropped photo is copied into the app, so your profile keeps it even if "
+"you delete the original."
+msgstr ""
+"Oříznutá fotka se zkopíruje do aplikace, takže ji profil zachová, i když "
+"originál smažete."
+
+#: ui/pages/main.slint ui/sheets/add-games.slint
+msgid "Add games"
+msgstr "Přidat hry"
+
+#: ui/sheets/add-games.slint
+msgid "Search apps"
+msgstr "Hledat aplikace"
+
+#: ui/sheets/add-games.slint
+msgid "Games installed on this device are added automatically. Switch on any other app to add it too."
+msgstr "Hry nainstalované v zařízení se přidávají automaticky. Zapnutím přidáte i jakoukoli jinou aplikaci."
+
+#: ui/sheets/add-games.slint
+msgid "Detected as a game"
+msgstr "Rozpoznáno jako hra"
+
+#: ui/sheets/add-games.slint
+msgid "No apps found"
+msgstr "Žádné aplikace nenalezeny"
+
+#: ui/pages/main.slint
+msgid "No installed games were found. You can add any app as a game."
+msgstr "Nebyly nalezeny žádné nainstalované hry. Jako hru můžete přidat jakoukoli aplikaci."
+
+#: ui/app.slint
+msgid "Remove {}?"
+msgstr "Odebrat {}?"
+
+#: ui/app.slint
+msgid "Cancel"
+msgstr "Zrušit"
+
+#: ui/app.slint
+msgid "Remove"
+msgstr "Odebrat"
+
+#: ui/app.slint
+msgid "The game stays installed. You can add it back from Add games."
+msgstr "Hra zůstane nainstalovaná. Zpět ji přidáte v sekci Přidat hry."
+
+#: ui/pages/settings.slint
+msgid "Appearance"
+msgstr "Vzhled"
+
+#: ui/pages/settings.slint
+msgid "Theme"
+msgstr "Motiv"
+
+#: ui/pages/settings.slint
+msgid "Always light"
+msgstr "Vždy světlý"
+
+#: ui/pages/settings.slint
+msgid "Always dark"
+msgstr "Vždy tmavý"
+
+#: ui/pages/settings.slint
+msgid "Follows the system's dark theme setting"
+msgstr "Podle nastavení tmavého režimu v systému"
+
+#: ui/pages/settings.slint
+msgid "System"
+msgstr "Systém"
+
+#: ui/pages/settings.slint
+msgid "Light"
+msgstr "Světlý"
+
+#: ui/pages/settings.slint
+msgid "Dark"
+msgstr "Tmavý"
+
+#: ui/pages/settings.slint ui/sheets/theme-picker.slint
+msgid "Dark theme"
+msgstr "Tmavý motiv"
+
+#: ui/pages/settings.slint ui/sheets/theme-picker.slint
+msgid "Light theme"
+msgstr "Světlý motiv"

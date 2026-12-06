@@ -1,0 +1,184 @@
+// Full-screen sheet listing installed apps. Switches add or remove them from
+// the library; detected games start switched on.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer } from "../components/buttons.slint";
+import { TopAppBar, EmptyState, Spinner } from "../components/containers.slint";
+import { Switch } from "../components/controls.slint";
+import { Library, AppEntry } from "../library.slint";
+
+// App icon, or a gamepad placeholder while it loads.
+export component AppIcon inherits Rectangle {
+    in property <image> source;
+    in property <length> size: 40px;
+    width: size;
+    height: size;
+    border-radius: size * 0.3;
+    background: Theme.colors.surface-container-highest;
+    clip: true;
+
+    if source.width == 0: Icon {
+        source: Icons.gamepad;
+        size: root.size * 0.55;
+        colorize: Theme.colors.on-surface-variant;
+    }
+    Image {
+        width: root.size;
+        height: root.size;
+        source: root.source;
+        image-fit: cover;
+    }
+}
+
+component AppRow inherits Rectangle {
+    in property <AppEntry> app;
+    height: 72px;
+
+    StateLayer {
+        clicked => { Library.set-in-library(app.id, !app.in-library); }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 24px;
+        spacing: 16px;
+        alignment: stretch;
+        AppIcon {
+            y: (parent.height - self.height) / 2;
+            source: app.icon;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: app.name;
+                font-size: Type.body-large;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+                overflow: elide;
+            }
+            if app.is-game: Text {
+                text: @tr("Detected as a game");
+                font-size: Type.body-medium;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface-variant;
+                overflow: elide;
+            }
+        }
+        Switch {
+            y: (parent.height - self.height) / 2;
+            checked: app.in-library;
+            toggled(on) => { Library.set-in-library(app.id, on); }
+        }
+    }
+}
+
+export component AddGamesSheet inherits Rectangle {
+    in property <bool> open;
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback close();
+
+    // Called when the sheet opens or closes, to reset the search.
+    public function reset() {
+        search.text = "";
+        Library.search-changed("");
+        search.clear-focus();
+        list.content-y = 0;
+    }
+
+    background: Theme.colors.surface;
+    y: open ? 0px : self.height;
+    animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+    visible: self.y < self.height;
+    // Block clicks from reaching the pages underneath.
+    TouchArea { }
+
+    VerticalLayout {
+        padding-top: safe-top;
+
+        TopAppBar {
+            title: @tr("Add games");
+            navigation-icon: Icons.close;
+            navigate => { root.close(); }
+        }
+
+        // MD3 search bar.
+        Rectangle {
+            height: 72px;
+            Rectangle {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                height: 56px;
+                border-radius: 28px;
+                background: Theme.colors.surface-container-high;
+
+                TouchArea {
+                    mouse-cursor: MouseCursor.text;
+                    clicked => { search.focus(); }
+                }
+                Text {
+                    x: 20px;
+                    width: parent.width - 40px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    visible: search.text == "";
+                    text: @tr("Search apps");
+                    font-size: Type.body-large;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface-variant;
+                }
+                search := TextInput {
+                    x: 20px;
+                    width: parent.width - 40px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    single-line: true;
+                    font-size: Type.body-large;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface;
+                    selection-background-color: Theme.colors.primary.with-alpha(0.4);
+                    selection-foreground-color: Theme.colors.on-surface;
+                    edited => { Library.search-changed(self.text); }
+                    accepted => { self.clear-focus(); }
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 8px;
+            Text {
+                text: @tr("Games installed on this device are added automatically. Switch on any other app to add it too.");
+                font-size: Type.body-small;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface-variant;
+                wrap: word-wrap;
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            if !Library.loaded: Spinner {
+                y: (parent.height - self.height) / 2 - 48px;
+            }
+            if Library.loaded && Library.apps.length == 0: EmptyState {
+                y: (parent.height - self.height) / 2 - 48px;
+                width: parent.width;
+                height: self.preferred-height;
+                icon: Icons.gamepad;
+                title: @tr("No apps found");
+            }
+            list := Flickable {
+                content-height: Library.apps.length * 72px + root.safe-bottom + 16px;
+                for app[i] in Library.apps: AppRow {
+                    y: i * 72px;
+                    width: parent.width;
+                    app: app;
+                }
+            }
+        }
+    }
+}

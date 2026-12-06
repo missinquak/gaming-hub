@@ -1,0 +1,220 @@
+// Left page: avatar, nickname, weekly play time and most played games.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, TonalButton, TextButton } from "../components/buttons.slint";
+import { Card, EmptyState } from "../components/containers.slint";
+import { Avatar } from "../components/avatar.slint";
+import { AppState } from "../state.slint";
+
+component WeekChart inherits VerticalLayout {
+    property <[string]> days: [@tr("Mon"), @tr("Tue"), @tr("Wed"), @tr("Thu"), @tr("Fri"), @tr("Sat"), @tr("Sun")];
+    spacing: 8px;
+
+    Rectangle {
+        height: 120px;
+        HorizontalLayout {
+            spacing: 10px;
+            for minutes[i] in AppState.week-minutes: Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    y: parent.height - self.height;
+                    // Empty days still show a short stub so the chart reads as a chart.
+                    height: max(6px, parent.height * minutes / max(1, AppState.week-max-minutes));
+                    border-radius: min(self.width / 2, 10px);
+                    background: minutes > 0 ? Theme.colors.primary-container : Theme.colors.surface-container-highest;
+                    animate height { duration: Motion.spatial-slow; easing: Motion.spatial-easing; }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        for day in days: Text {
+            horizontal-stretch: 1;
+            text: day;
+            horizontal-alignment: center;
+            font-size: Type.label-small;
+            font-weight: Type.medium;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface-variant;
+        }
+    }
+}
+
+export component ProfilePage inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback edit-profile();
+    callback open-settings();
+
+    Flickable {
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: safe-top + 32px;
+            padding-bottom: safe-bottom + 112px;
+            spacing: 16px;
+
+            // ---- Header ----
+            VerticalLayout {
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: center;
+                    Avatar {
+                        size: 112px;
+                        kind: AppState.avatar-kind;
+                        builtin-index: AppState.avatar-builtin;
+                        builtin-icon: AppState.avatar-icon;
+                        photo: AppState.avatar-photo;
+                    }
+                }
+                Text {
+                    text: AppState.nickname == "" ? @tr("Player") : AppState.nickname;
+                    horizontal-alignment: center;
+                    font-size: Type.headline-medium;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    TonalButton {
+                        text: @tr("Edit profile");
+                        icon: Icons.edit;
+                        has-icon: true;
+                        clicked => { root.edit-profile(); }
+                    }
+                }
+            }
+
+            // ---- Weekly play time ----
+            Card {
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 16px;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            source: Icons.chart;
+                            colorize: Theme.colors.primary;
+                        }
+                        Text {
+                            text: @tr("This week");
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            font-size: Type.title-medium;
+                            font-weight: Type.medium;
+                            font-family: Type.font-family;
+                            color: Theme.colors.on-surface;
+                        }
+                        Text {
+                            text: @tr("{0} h {1} min", floor(AppState.week-total-minutes / 60), mod(AppState.week-total-minutes, 60));
+                            vertical-alignment: center;
+                            font-size: Type.title-medium;
+                            font-family: Type.font-family;
+                            color: Theme.colors.primary;
+                        }
+                    }
+
+                    Rectangle {
+                        chart := WeekChart {
+                            width: parent.width;
+                            opacity: AppState.playtime-tracking ? 1 : 0.25;
+                        }
+                        if !AppState.playtime-tracking: VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+                            Text {
+                                text: @tr("Play-time tracking is off");
+                                horizontal-alignment: center;
+                                font-size: Type.body-medium;
+                                font-family: Type.font-family;
+                                color: Theme.colors.on-surface;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                TextButton {
+                                    text: @tr("Turn on in Settings");
+                                    clicked => { root.open-settings(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Most played ----
+            Card {
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            source: Icons.trophy;
+                            colorize: Theme.colors.primary;
+                        }
+                        Text {
+                            text: @tr("Most played");
+                            vertical-alignment: center;
+                            font-size: Type.title-medium;
+                            font-weight: Type.medium;
+                            font-family: Type.font-family;
+                            color: Theme.colors.on-surface;
+                        }
+                    }
+
+                    if AppState.top-games.length == 0: EmptyState {
+                        icon: Icons.gamepad;
+                        icon-container: 72px;
+                        title: @tr("No games played yet");
+                        body: @tr("Your most played games will show up here.");
+                    }
+
+                    for game[i] in AppState.top-games: HorizontalLayout {
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        spacing: 16px;
+                        Text {
+                            width: 20px;
+                            text: i + 1;
+                            vertical-alignment: center;
+                            font-size: Type.title-medium;
+                            font-family: Type.font-family;
+                            color: Theme.colors.on-surface-variant;
+                        }
+                        Rectangle {
+                            width: 48px;
+                            height: 48px;
+                            border-radius: Shape.medium;
+                            clip: true;
+                            background: Theme.colors.surface-container-high;
+                            Image { source: game.icon; width: 48px; height: 48px; }
+                        }
+                        Text {
+                            text: game.name;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            font-size: Type.body-large;
+                            font-family: Type.font-family;
+                            color: Theme.colors.on-surface;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: @tr("{0} h {1} min", floor(game.minutes-played / 60), mod(game.minutes-played, 60));
+                            vertical-alignment: center;
+                            font-size: Type.body-medium;
+                            font-family: Type.font-family;
+                            color: Theme.colors.on-surface-variant;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

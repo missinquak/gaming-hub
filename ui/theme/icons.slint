@@ -1,0 +1,86 @@
+// All icons in one place, so swapping an icon set is a one-file change.
+// Every icon comes from SVG Repo's "Game Menu Icons" collection.
+// Every file is cropped to its glyph by tools/normalize-icons.py.
+export global Icons {
+    out property <image> profile: @image-url("../../icons/ui/profile.svg");
+    out property <image> settings: @image-url("../../icons/ui/settings.svg");
+    out property <image> arrow-left: @image-url("../../icons/ui/arrow-left.svg");
+    out property <image> arrow-right: @image-url("../../icons/ui/arrow-right.svg");
+
+    out property <image> add: @image-url("../../icons/ui/add.svg");
+    out property <image> animation: @image-url("../../icons/ui/animation.svg");
+    out property <image> chart: @image-url("../../icons/ui/chart.svg");
+    out property <image> check: @image-url("../../icons/ui/check.svg");
+    out property <image> chevron-right: @image-url("../../icons/ui/chevron-right.svg");
+    out property <image> clock: @image-url("../../icons/ui/clock.svg");
+    out property <image> close: @image-url("../../icons/ui/close.svg");
+    out property <image> dark-mode: @image-url("../../icons/ui/dark-mode.svg");
+    out property <image> edit: @image-url("../../icons/ui/edit.svg");
+    out property <image> gamepad: @image-url("../../icons/ui/gamepad.svg");
+    out property <image> image: @image-url("../../icons/ui/image.svg");
+    out property <image> info: @image-url("../../icons/ui/info.svg");
+    out property <image> language: @image-url("../../icons/ui/language.svg");
+    out property <image> light-mode: @image-url("../../icons/ui/light-mode.svg");
+    out property <image> lock: @image-url("../../icons/ui/lock.svg");
+    out property <image> motion: @image-url("../../icons/ui/motion.svg");
+    out property <image> palette: @image-url("../../icons/ui/palette.svg");
+    out property <image> trophy: @image-url("../../icons/ui/trophy.svg");
+
+    // Built-in profile icons. The order is stored in profiles (Avatar::Builtin.icon),
+    // so only append new ones at the end. Keep in step with AVATAR_ICON_COUNT in src/profile.rs.
+    out property <[image]> avatars: [
+        @image-url("../../icons/avatars/character.svg"),
+        @image-url("../../icons/avatars/user.svg"),
+        @image-url("../../icons/avatars/user1.svg"),
+        @image-url("../../icons/avatars/user2.svg"),
+        @image-url("../../icons/avatars/helmet.svg"),
+        @image-url("../../icons/avatars/helmet-2.svg"),
+        @image-url("../../icons/avatars/helmet-variant.svg"),
+        @image-url("../../icons/avatars/crown.svg"),
+        @image-url("../../icons/avatars/ghost.svg"),
+        @image-url("../../icons/avatars/death.svg"),
+        @image-url("../../icons/avatars/cat.svg"),
+        @image-url("../../icons/avatars/dog.svg"),
+        @image-url("../../icons/avatars/fox.svg"),
+        @image-url("../../icons/avatars/wolf.svg"),
+        @image-url("../../icons/avatars/sheep.svg"),
+        @image-url("../../icons/avatars/fish.svg"),
+        @image-url("../../icons/avatars/fish-2.svg"),
+        @image-url("../../icons/avatars/jellyfish.svg"),
+        @image-url("../../icons/avatars/shrimp.svg"),
+        @image-url("../../icons/avatars/ham.svg"),
+        @image-url("../../icons/avatars/smiley-face.svg"),
+        @image-url("../../icons/avatars/smiley-face-2.svg"),
+        @image-url("../../icons/avatars/smiley-face-3.svg"),
+        @image-url("../../icons/avatars/smiley-face-5.svg"),
+        @image-url("../../icons/avatars/smiley-face-6.svg"),
+        @image-url("../../icons/avatars/smiley-face-7.svg"),
+        @image-url("../../icons/avatars/smiley-face-10.svg"),
+        @image-url("../../icons/avatars/smiley-face-11.svg"),
+        @image-url("../../icons/avatars/smiley-face-13.svg"),
+        @image-url("../../icons/avatars/smiley-face-14.svg"),
+        @image-url("../../icons/avatars/happy-emoji-face.svg"),
+        @image-url("../../icons/avatars/smiling-emoji-face.svg"),
+        @image-url("../../icons/avatars/sad-emoji-face.svg"),
+        @image-url("../../icons/avatars/angry-emoji-face.svg"),
+        @image-url("../../icons/avatars/emoji.svg"),
+        @image-url("../../icons/avatars/emoji-2.svg"),
+        @image-url("../../icons/avatars/emoji-3.svg"),
+        @image-url("../../icons/avatars/grid-add.svg"),
+        @image-url("../../icons/avatars/code-error.svg"),
+        @image-url("../../icons/avatars/fire.svg"),
+        @image-url("../../icons/avatars/torch.svg"),
+        @image-url("../../icons/avatars/thunderbolt.svg"),
+        @image-url("../../icons/avatars/thunderstorm.svg"),
+        @image-url("../../icons/avatars/cloud.svg"),
+        @image-url("../../icons/avatars/snowflake.svg"),
+        @image-url("../../icons/avatars/river.svg"),
+        @image-url("../../icons/avatars/anchor.svg"),
+        @image-url("../../icons/avatars/compass.svg"),
+        @image-url("../../icons/avatars/magic-wand.svg"),
+        @image-url("../../icons/avatars/radioactive-symbol.svg"),
+        @image-url("../../icons/avatars/star-shape.svg"),
+        @image-url("../../icons/avatars/star-coin.svg"),
+        @image-url("../../icons/avatars/star-coin-2.svg"),
+    ];
+}

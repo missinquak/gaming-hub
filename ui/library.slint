@@ -1,0 +1,26 @@
+// Game library state shared between Rust (src/games.rs) and the UI.
+// The library itself is `AppState.games`; this global holds the rest.
+
+// An installed app, as listed in the "Add games" sheet.
+export struct AppEntry {
+    id: string,         // Android package name
+    name: string,
+    icon: image,
+    in-library: bool,
+    is-game: bool,      // detected as a game
+}
+
+export global Library {
+    // Every installed app matching `search`, sorted by name.
+    in property <[AppEntry]> apps;
+    // True until the first scan of installed apps has finished.
+    in property <bool> loaded: false;
+    // A scan or icon load is running.
+    in property <bool> scanning: false;
+    callback set-in-library(string, bool);
+    callback search-changed(string);
+
+    // The game the remove dialog asks about.
+    in-out property <string> remove-id;
+    in-out property <string> remove-name;
+}

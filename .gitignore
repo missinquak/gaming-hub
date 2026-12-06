@@ -1,0 +1,18 @@
+# Build output (cargo and cargo-apk2)
+/target
+*.apk
+*.aab
+
+# Release signing keys: never commit these
+*.keystore
+*.jks
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Release build script and its signing key (back the key up!)
+/build-apk.sh
+release.keystore.pass

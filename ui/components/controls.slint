@@ -1,0 +1,178 @@
+// MD3 selection controls: switch, radio button, segmented button.
+import { Theme, Type, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer } from "buttons.slint";
+
+export component Switch inherits Rectangle {
+    // Stateless: the owner flips `checked` in `toggled`, so bindings stay intact.
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: checked ? Theme.colors.primary-container : Theme.colors.surface-container-highest;
+    border-width: checked ? 0px : 2px;
+    border-color: Theme.colors.outline;
+    opacity: enabled ? 1 : Theme.disabled-opacity;
+    animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+    thumb := Rectangle {
+        property <length> d: touch.pressed ? 28px : checked ? 24px : 16px;
+        width: d;
+        height: d;
+        border-radius: d / 2;
+        x: checked ? root.width - 4px - d : (root.height - d) / 2;
+        y: (root.height - d) / 2;
+        background: checked ? Theme.colors.on-primary-container : Theme.colors.outline;
+        animate x, width, height { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+        Icon {
+            source: Icons.check;
+            size: 16px;
+            colorize: Theme.colors.primary-container;
+            opacity: checked ? 1 : 0;
+            animate opacity { duration: Motion.effects; easing: Motion.effects-easing; }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.toggled(!root.checked);
+        }
+    }
+}
+
+export component RadioButton inherits Rectangle {
+    in property <bool> checked;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: checked ? Theme.colors.primary : Theme.colors.on-surface-variant;
+    animate border-color { duration: Motion.effects; easing: Motion.effects-easing; }
+
+    Rectangle {
+        width: checked ? 10px : 0px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.colors.primary;
+        animate width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+    }
+}
+
+// MD3 segmented button (single select).
+export component SegmentedButton inherits Rectangle {
+    in property <[string]> options;
+    in property <int> selected;
+    in property <bool> enabled: true;
+    callback select(int);
+
+    height: 40px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: Theme.colors.outline;
+    clip: true;
+    opacity: enabled ? 1 : Theme.disabled-opacity;
+
+    HorizontalLayout {
+        for option[i] in options: Rectangle {
+            property <bool> on: i == root.selected;
+            horizontal-stretch: 1;
+            background: on ? Theme.colors.secondary-container : transparent;
+            animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+            // Divider between segments.
+            if i > 0: Rectangle {
+                x: 0;
+                width: 1px;
+                background: Theme.colors.outline;
+            }
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: on ? 6px : 0px;
+                animate spacing { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    source: Icons.check;
+                    size: on ? 18px : 0px;
+                    colorize: Theme.colors.on-secondary-container;
+                    animate size { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+                }
+                Text {
+                    text: option;
+                    vertical-alignment: center;
+                    font-size: Type.label-large;
+                    font-weight: Type.medium;
+                    font-family: Type.font-family;
+                    color: on ? Theme.colors.on-secondary-container : Theme.colors.on-surface;
+                    overflow: elide;
+                }
+            }
+
+            StateLayer {
+                enabled: root.enabled;
+                clicked => {
+                    root.select(i);
+                }
+            }
+        }
+    }
+}
+
+// MD3 (expressive) slider: thick track split by a narrow handle.
+export component Slider inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <float> value;
+    callback changed(float);
+
+    property <float> fraction: (value - minimum) / max(0.0001, maximum - minimum);
+    property <length> handle-x: fraction * (self.width - 4px);
+    property <length> gap: 6px;
+
+    height: 44px;
+
+    // Active part (left of the handle).
+    Rectangle {
+        x: 0;
+        width: max(0px, handle-x - gap);
+        height: 16px;
+        border-radius: 8px;
+        background: Theme.colors.primary-container;
+    }
+    // Inactive part (right of the handle).
+    Rectangle {
+        x: min(root.width, handle-x + 4px + gap);
+        width: max(0px, root.width - self.x);
+        height: 16px;
+        border-radius: 8px;
+        background: Theme.colors.surface-container-highest;
+    }
+    // Handle.
+    Rectangle {
+        x: handle-x;
+        width: touch.pressed ? 2px : 4px;
+        height: 44px;
+        border-radius: 2px;
+        background: Theme.colors.primary-container;
+        animate width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+    }
+
+    touch := TouchArea {
+        function update() {
+            root.changed(root.minimum + clamp(self.mouse-x / root.width, 0, 1) * (root.maximum - root.minimum));
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                self.update();
+            }
+        }
+        moved => { self.update(); }
+    }
+}

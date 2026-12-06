@@ -1,0 +1,93 @@
+// MD3 outlined text field with a floating label and character counter.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+
+export component TextField inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> text;
+    in property <int> max-length: 0;
+    in property <string> supporting;
+    callback edited(string);
+    callback accepted(string);
+
+    property <bool> focused: input.has-focus;
+
+    // Drops focus, which also hides the software keyboard.
+    public function unfocus() {
+        input.clear-focus();
+    }
+    property <bool> too-long: max-length > 0 && text.character-count > max-length;
+    property <bool> floating: focused || text != "";
+
+    spacing: 4px;
+
+    box := Rectangle {
+        height: 56px;
+        border-radius: Shape.extra-small;
+        border-width: focused ? 2px : 1px;
+        border-color: too-long ? Theme.colors.error : focused ? Theme.colors.primary : Theme.colors.outline;
+        animate border-color { duration: Motion.effects; easing: Motion.effects-easing; }
+
+        TouchArea {
+            mouse-cursor: MouseCursor.text;
+            clicked => { input.focus(); }
+        }
+
+        input := TextInput {
+            x: 16px;
+            width: parent.width - 32px;
+            height: parent.height;
+            vertical-alignment: center;
+            text <=> root.text;
+            font-size: Type.body-large;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface;
+            selection-background-color: Theme.colors.primary.with-alpha(0.4);
+            selection-foreground-color: Theme.colors.on-surface;
+            single-line: true;
+            input-type: InputType.text;
+            edited => {
+                root.edited(self.text);
+            }
+            accepted => {
+                self.clear-focus();
+                root.accepted(self.text);
+            }
+        }
+
+        // Floating label sits on the outline and masks it with the surface colour.
+        label-bg := Rectangle {
+            x: 12px;
+            y: floating ? -self.height / 2 : (parent.height - self.height) / 2;
+            width: label-text.preferred-width + 8px;
+            height: label-text.preferred-height;
+            background: floating ? Theme.colors.surface : transparent;
+            animate y { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+
+            label-text := Text {
+                text: root.label;
+                font-size: floating ? Type.body-small : Type.body-large;
+                font-family: Type.font-family;
+                color: focused ? Theme.colors.primary : Theme.colors.on-surface-variant;
+                animate font-size { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        Text {
+            text: supporting;
+            horizontal-stretch: 1;
+            font-size: Type.body-small;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface-variant;
+        }
+        if max-length > 0: Text {
+            text: text.character-count + " / " + max-length;
+            font-size: Type.body-small;
+            font-family: Type.font-family;
+            color: too-long ? Theme.colors.error : Theme.colors.on-surface-variant;
+        }
+    }
+}

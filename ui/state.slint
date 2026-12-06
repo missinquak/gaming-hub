@@ -1,0 +1,79 @@
+// Data shared between Rust and the UI.
+import { AvatarKind } from "components/avatar.slint";
+import { ColorRoles } from "theme/theme.slint";
+
+export { AvatarKind }
+
+// A game in the library. Game detection (next phase) fills `AppState.games`.
+export struct Game {
+    id: string,         // Android package name
+    name: string,
+    icon: image,
+    minutes-played: int,
+}
+
+// A colour theme offered in the theme picker.
+export struct ThemeInfo {
+    name: string,
+    colors: ColorRoles,
+}
+
+export global AppState {
+    // 0 = profile, 1 = main, 2 = settings
+    in-out property <int> page: 1;
+    in property <string> version;
+
+    // ---- Profile ----
+    in property <string> nickname;
+    in property <AvatarKind> avatar-kind: AvatarKind.builtin;
+    in property <int> avatar-builtin: 4;
+    in property <int> avatar-icon: 0;
+    in property <image> avatar-photo;
+    out property <int> nickname-max-length: 24;
+
+    // Draft used by the profile editor. Rust fills `draft-photo` after a pick.
+    in-out property <string> draft-nickname;
+    in-out property <AvatarKind> draft-kind;
+    in-out property <int> draft-builtin;
+    in-out property <int> draft-icon;
+    in-out property <image> draft-photo;
+    in-out property <bool> draft-has-photo;
+    callback begin-edit-profile();
+    callback save-profile();
+    callback cancel-edit-profile();
+
+    // ---- Library / play time ----
+    in property <[Game]> games;
+    in property <[Game]> top-games;
+    // Minutes played per weekday, Monday first.
+    in property <[int]> week-minutes: [0, 0, 0, 0, 0, 0, 0];
+    in property <int> week-max-minutes: 60;
+    in property <int> week-total-minutes: 0;
+    callback launch-game(string);
+
+    // ---- Themes ----
+    // `Theme.mode` (theme.slint) picks light or dark; these are the themes
+    // offered for each and the index of the chosen one.
+    in property <[ThemeInfo]> dark-themes;
+    in property <[ThemeInfo]> light-themes;
+    in-out property <int> dark-theme: 0;
+    in-out property <int> light-theme: 0;
+    // (dark list?, index). Rust applies and saves it.
+    callback theme-selected(bool, int);
+
+    // ---- Settings ----
+    // 0 = system, 1 = English, 2 = Russian, 3 = Czech
+    in-out property <int> language: 0;
+    in-out property <bool> playtime-tracking: false;
+    callback language-selected(int);
+    // Animation settings live in the `Motion` global; this tells Rust to save.
+    callback settings-changed();
+
+    // ---- Photo picking and cropping ----
+    // Opens the system photo picker. Rust shows the crop screen with the result.
+    callback choose-photo();
+    // The photo being cropped, shown on the crop screen.
+    in property <image> crop-source;
+    // The square the user chose, in pixels of `crop-source`.
+    callback crop-done(float, float, float);
+}

@@ -1,0 +1,259 @@
+// MD3 containers: cards, list items, app bars, dialogs, empty states, progress.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer, TextButton } from "buttons.slint";
+
+export component Card inherits Rectangle {
+    background: Theme.colors.surface-container;
+    border-radius: Shape.extra-large;
+    clip: true;
+}
+
+export component SectionHeader inherits Text {
+    font-size: Type.title-small;
+    font-weight: Type.medium;
+    font-family: Type.font-family;
+    color: Theme.colors.primary;
+}
+
+// One- or two-line MD3 list item with a leading icon and a trailing slot (@children).
+export component ListItem inherits Rectangle {
+    in property <image> icon;
+    in property <bool> has-icon: true;
+    in property <string> headline;
+    in property <string> supporting;
+    in property <bool> enabled: true;
+    in property <bool> clickable: false;
+    callback clicked();
+
+    min-height: supporting == "" ? 56px : 72px;
+    opacity: enabled ? 1 : Theme.disabled-opacity;
+
+    if clickable: StateLayer {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 16px;
+
+        if has-icon: Icon {
+            y: (parent.height - self.height) / 2;
+            source: icon;
+            colorize: Theme.colors.on-surface-variant;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: headline;
+                font-size: Type.body-large;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+                wrap: word-wrap;
+            }
+            if supporting != "": Text {
+                text: supporting;
+                font-size: Type.body-medium;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface-variant;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            VerticalLayout {
+                alignment: center;
+                @children
+            }
+        }
+    }
+}
+
+export component EmptyState inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> body;
+    in property <length> icon-container: 96px;
+
+    alignment: center;
+    spacing: 12px;
+    padding: 24px;
+
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: icon-container;
+            height: icon-container;
+            // MD3 expressive: soft "cookie" shape approximated by a large-radius square.
+            border-radius: icon-container * 0.36;
+            background: Theme.colors.surface-container-high;
+            Icon {
+                source: icon;
+                size: icon-container * 0.46;
+                colorize: Theme.colors.primary;
+            }
+        }
+    }
+    Text {
+        text: title;
+        horizontal-alignment: center;
+        font-size: Type.title-large;
+        font-family: Type.font-family;
+        color: Theme.colors.on-surface;
+        wrap: word-wrap;
+    }
+    if body != "": Text {
+        text: body;
+        horizontal-alignment: center;
+        font-size: Type.body-medium;
+        font-family: Type.font-family;
+        color: Theme.colors.on-surface-variant;
+        wrap: word-wrap;
+    }
+}
+
+// Small top app bar used by full-screen sheets.
+export component TopAppBar inherits Rectangle {
+    in property <string> title;
+    in property <image> navigation-icon: Icons.close;
+    in property <length> navigation-icon-size: 24px;
+    in property <string> action-text;
+    in property <bool> action-enabled: true;
+    callback navigate();
+    callback action();
+
+    height: 64px;
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 12px;
+        spacing: 4px;
+        Rectangle {
+            width: 48px;
+            Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 24px;
+                clip: true;
+                Icon { source: navigation-icon; size: navigation-icon-size; }
+                StateLayer { clicked => { root.navigate(); } }
+            }
+        }
+        Text {
+            text: title;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            font-size: Type.title-large;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface;
+            overflow: elide;
+        }
+        if action-text != "": VerticalLayout {
+            alignment: center;
+            TextButton {
+                text: action-text;
+                enabled: action-enabled;
+                clicked => { root.action(); }
+            }
+        }
+    }
+}
+
+// MD3 basic dialog with scrim. Content goes in @children.
+export component Dialog inherits Rectangle {
+    in property <bool> open;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <string> title;
+    in property <string> confirm-text;
+    in property <string> dismiss-text;
+    callback dismissed();
+    callback confirmed();
+
+    visible: scrim.opacity > 0;
+
+    scrim := Rectangle {
+        background: Theme.colors.scrim.with-alpha(0.6);
+        opacity: open ? 1 : 0;
+        animate opacity { duration: Motion.effects; easing: Motion.effects-easing; }
+        TouchArea { clicked => { root.dismissed(); } }
+    }
+
+    panel := Rectangle {
+        width: min(root.width - 48px, 360px);
+        height: content.preferred-height;
+        y: (root.height - self.height) / 2 + (open ? 0px : 24px);
+        opacity: open ? 1 : 0;
+        background: Theme.colors.surface-container-high;
+        border-radius: Shape.extra-large;
+        clip: true;
+        animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+        animate opacity { duration: Motion.effects; easing: Motion.effects-easing; }
+
+        // Swallow clicks so they don't reach the scrim.
+        TouchArea { }
+
+        content := VerticalLayout {
+            padding-top: 24px;
+            padding-bottom: 20px;
+            spacing: 16px;
+            if has-icon: HorizontalLayout {
+                alignment: center;
+                Icon { source: icon; colorize: Theme.colors.primary; }
+            }
+            Text {
+                x: 24px;
+                width: parent.width - 48px;
+                text: title;
+                horizontal-alignment: has-icon ? center : left;
+                font-size: Type.headline-small;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+                wrap: word-wrap;
+            }
+            @children
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                alignment: end;
+                spacing: 8px;
+                if dismiss-text != "": TextButton {
+                    text: dismiss-text;
+                    clicked => { root.dismissed(); }
+                }
+                if confirm-text != "": TextButton {
+                    text: confirm-text;
+                    clicked => { root.confirmed(); }
+                }
+            }
+        }
+    }
+}
+
+// MD3 circular indeterminate progress indicator.
+export component Spinner inherits Rectangle {
+    in property <length> size: 48px;
+    width: size;
+    height: size;
+    property <float> t: mod(animation-tick() / 1333ms, 1.0);
+
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 48;
+        viewbox-height: 48;
+        stroke: Theme.colors.primary;
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        fill: transparent;
+        // A 270 degree arc, rotated over time.
+        MoveTo { x: 24; y: 4; }
+        ArcTo { x: 4; y: 24; radius-x: 20; radius-y: 20; large-arc: true; sweep: true; }
+        transform-rotation: t * 360deg;
+    }
+}

@@ -1,0 +1,124 @@
+//! The local profile: a nickname and a picture. Stored in `profile.json`;
+//! a picked photo is copied to `avatar.png` in app-private storage, so it
+//! survives the original being deleted from the gallery.
+
+use image::{imageops::FilterType, RgbaImage};
+use serde::{Deserialize, Serialize};
+
+const FILE: &str = "profile.json";
+const PHOTO: &str = "avatar.png";
+/// A photo picked in the editor but not saved yet.
+const PENDING_PHOTO: &str = "avatar-pending.png";
+/// Size of the stored profile photo, in pixels.
+pub const PHOTO_SIZE: u32 = 512;
+pub const NICKNAME_MAX_CHARS: usize = 24;
+/// Number of entries in `Icons.avatars` (ui/theme/icons.slint).
+pub const AVATAR_ICON_COUNT: i32 = 53;
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum Avatar {
+    /// Built-in icon on one of the accent colours. `index` is the colour,
+    /// `icon` is the position in `Icons.avatars` (missing in old profiles,
+    /// which used the character icon, now icon 0).
+    Builtin {
+        index: u8,
+        #[serde(default)]
+        icon: u8,
+    },
+    /// The photo stored in `avatar.png`.
+    Photo,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Profile {
+    pub nickname: String,
+    pub avatar: Avatar,
+}
+
+impl Default for Profile {
+    fn default() -> Self {
+        Self { nickname: String::new(), avatar: Avatar::Builtin { index: 4, icon: 0 } }
+    }
+}
+
+impl Profile {
+    pub fn load() -> Self {
+        let mut p: Profile = crate::storage::load_json(FILE);
+        // If the stored photo went missing, fall back to the default icon.
+        if p.avatar == Avatar::Photo && !crate::storage::path(PHOTO).exists() {
+            p.avatar = Profile::default().avatar;
+        }
+        p
+    }
+
+    pub fn save(&self) {
+        if let Err(e) = crate::storage::save_json(FILE, self) {
+            log::error!("could not save profile: {e}");
+        }
+    }
+}
+
+pub fn clean_nickname(raw: &str) -> String {
+    raw.trim().chars().filter(|c| !c.is_control()).take(NICKNAME_MAX_CHARS).collect()
+}
+
+/// Cuts the square the user chose in the crop screen (in image pixels) and
+/// scales it to [`PHOTO_SIZE`]. Out-of-range values are clamped.
+pub fn crop_photo(img: &RgbaImage, x: f32, y: f32, size: f32) -> RgbaImage {
+    let (w, h) = (img.width(), img.height());
+    let side = (size.round() as u32).clamp(1, w.min(h));
+    let x = (x.round().max(0.0) as u32).min(w - side);
+    let y = (y.round().max(0.0) as u32).min(h - side);
+    let cropped = image::imageops::crop_imm(img, x, y, side, side).to_image();
+    if side == PHOTO_SIZE {
+        cropped
+    } else {
+        image::imageops::resize(&cropped, PHOTO_SIZE, PHOTO_SIZE, FilterType::Lanczos3)
+    }
+}
+
+pub fn save_pending_photo(img: &RgbaImage) -> Result<(), String> {
+    let p = crate::storage::path(PENDING_PHOTO);
+    if let Some(dir) = p.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    img.save_with_format(&p, image::ImageFormat::Png).map_err(|e| e.to_string())
+}
+
+pub fn has_pending_photo() -> bool {
+    crate::storage::path(PENDING_PHOTO).exists()
+}
+
+/// Makes the pending photo the profile photo.
+pub fn commit_pending_photo() -> Result<(), String> {
+    std::fs::rename(crate::storage::path(PENDING_PHOTO), crate::storage::path(PHOTO))
+        .map_err(|e| e.to_string())
+}
+
+pub fn discard_pending_photo() {
+    let _ = std::fs::remove_file(crate::storage::path(PENDING_PHOTO));
+}
+
+pub fn load_photo() -> Option<RgbaImage> {
+    image::open(crate::storage::path(PHOTO)).ok().map(|i| i.to_rgba8())
+}
+
+pub fn to_slint_image(img: &RgbaImage) -> slint::Image {
+    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+        img.as_raw(),
+        img.width(),
+        img.height(),
+    );
+    slint::Image::from_rgba8(buffer)
+}
+
+impl Profile {
+    pub fn default_builtin() -> i32 {
+        match Profile::default().avatar {
+            Avatar::Builtin { index, .. } => index as i32,
+            Avatar::Photo => 0,
+        }
+    }
+}

@@ -1,0 +1,34 @@
+// Profile picture: either a built-in icon on an accent colour, or a picked photo.
+import { Theme, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+
+export enum AvatarKind { builtin, photo }
+
+export component Avatar inherits Rectangle {
+    in property <AvatarKind> kind: AvatarKind.builtin;
+    in property <int> builtin-index: 4;
+    in property <int> builtin-icon: 0;
+    in property <image> photo;
+    in property <length> size: 96px;
+
+    width: size;
+    height: size;
+    border-radius: size / 2;
+    clip: true;
+    background: kind == AvatarKind.builtin ? Theme.accents[builtin-index] : Theme.colors.surface-container-high;
+    animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+
+    if kind == AvatarKind.builtin: Image {
+        width: root.size * 0.64;
+        height: root.size * 0.64;
+        source: Icons.avatars[root.builtin-icon];
+        colorize: #ffffffeb;
+        image-fit: contain;
+    }
+    if kind == AvatarKind.photo: Image {
+        width: root.size;
+        height: root.size;
+        source: photo;
+        image-fit: cover;
+    }
+}

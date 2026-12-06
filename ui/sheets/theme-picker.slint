@@ -1,0 +1,197 @@
+// Full-screen sheet listing the dark or the light themes as small previews.
+// Picking one applies it right away.
+import { Theme, Type, Shape, Motion, ColorRoles } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer } from "../components/buttons.slint";
+import { TopAppBar } from "../components/containers.slint";
+import { AppState, ThemeInfo } from "../state.slint";
+
+// A miniature of the app drawn in the theme's own colours.
+component ThemeCard inherits Rectangle {
+    in property <ThemeInfo> theme;
+    in property <bool> selected;
+    callback clicked();
+
+    property <ColorRoles> c: theme.colors;
+
+    border-radius: Shape.large;
+    background: c.surface;
+    border-width: selected ? 3px : 1px;
+    border-color: selected ? Theme.colors.primary : Theme.colors.outline-variant;
+    animate border-width, border-color { duration: Motion.effects; easing: Motion.effects-easing; }
+    clip: true;
+
+    // A card with an avatar and two lines of text.
+    Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: 48px;
+        border-radius: Shape.medium;
+        background: c.surface-container-high;
+
+        Rectangle {
+            x: 10px;
+            y: (parent.height - self.height) / 2;
+            width: 26px;
+            height: 26px;
+            border-radius: 13px;
+            background: c.primary-container;
+        }
+        Rectangle {
+            x: 46px;
+            y: 15px;
+            width: (parent.width - 56px) * 0.8;
+            height: 6px;
+            border-radius: 3px;
+            background: c.on-surface;
+        }
+        Rectangle {
+            x: 46px;
+            y: 27px;
+            width: (parent.width - 56px) * 0.5;
+            height: 6px;
+            border-radius: 3px;
+            background: c.on-surface-variant;
+        }
+    }
+
+    // A filled button, a tonal button and a switch.
+    Rectangle {
+        x: 12px;
+        y: 70px;
+        width: 40px;
+        height: 18px;
+        border-radius: 9px;
+        background: c.primary-container;
+        Rectangle {
+            width: 20px;
+            height: 4px;
+            border-radius: 2px;
+            background: c.on-primary-container;
+        }
+    }
+    Rectangle {
+        x: 58px;
+        y: 70px;
+        width: 32px;
+        height: 18px;
+        border-radius: 9px;
+        background: c.secondary-container;
+        Rectangle {
+            width: 14px;
+            height: 4px;
+            border-radius: 2px;
+            background: c.on-secondary-container;
+        }
+    }
+    Rectangle {
+        x: parent.width - 12px - self.width;
+        y: 70px;
+        width: 32px;
+        height: 18px;
+        border-radius: 9px;
+        background: c.primary-container;
+        Rectangle {
+            x: parent.width - 16px;
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            background: c.on-primary-container;
+        }
+    }
+
+    Text {
+        x: 12px;
+        y: 100px;
+        width: parent.width - 24px - (selected ? 28px : 0px);
+        height: 32px;
+        text: theme.name;
+        vertical-alignment: center;
+        font-size: Type.label-large;
+        font-weight: Type.medium;
+        font-family: Type.font-family;
+        color: c.primary;
+        overflow: elide;
+    }
+
+    if selected: Rectangle {
+        x: parent.width - 12px - self.width;
+        y: 104px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: Theme.colors.primary;
+        Icon {
+            source: Icons.check;
+            size: 16px;
+            colorize: Theme.colors.on-primary;
+        }
+    }
+
+    StateLayer {
+        tint: c.on-surface;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ThemePicker inherits Rectangle {
+    in property <bool> open;
+    // true lists the dark themes, false the light ones.
+    in property <bool> dark;
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback close();
+
+    property <[ThemeInfo]> themes: dark ? AppState.dark-themes : AppState.light-themes;
+    property <int> selected: dark ? AppState.dark-theme : AppState.light-theme;
+    property <length> gap: 12px;
+    property <int> columns: max(2, floor((self.width - 32px + gap) / (160px + gap)));
+    property <length> card-width: (self.width - 32px - (columns - 1) * gap) / columns;
+    property <length> card-height: 136px;
+
+    background: Theme.colors.surface;
+    y: open ? 0px : self.height;
+    animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+    // Block clicks from reaching the pages underneath.
+    TouchArea { }
+
+    VerticalLayout {
+        padding-top: safe-top;
+
+        TopAppBar {
+            title: dark ? @tr("Dark theme") : @tr("Light theme");
+            navigation-icon: Icons.close;
+            navigate => { root.close(); }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: grid.height + 8px + safe-bottom + 32px;
+
+            grid := Rectangle {
+                x: 16px;
+                y: 8px;
+                width: root.width - 32px;
+                height: ceil(themes.length / columns) * (card-height + gap) - gap;
+
+                for theme[i] in themes: ThemeCard {
+                    x: mod(i, columns) * (card-width + gap);
+                    y: floor(i / columns) * (card-height + gap);
+                    width: card-width;
+                    height: card-height;
+                    theme: theme;
+                    selected: i == selected;
+                    clicked => {
+                        if dark {
+                            AppState.dark-theme = i;
+                        } else {
+                            AppState.light-theme = i;
+                        }
+                        AppState.theme-selected(dark, i);
+                    }
+                }
+            }
+        }
+    }
+}

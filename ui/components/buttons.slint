@@ -1,0 +1,114 @@
+// MD3 buttons: filled, tonal, text and icon buttons, plus the shared state layer.
+import { Theme, Type, Motion } from "../theme/theme.slint";
+
+// Hover/press overlay used by every interactive component (MD3 "state layer").
+export component StateLayer inherits Rectangle {
+    in property <color> tint: Theme.colors.on-surface;
+    in property <bool> enabled: true;
+    out property <bool> pressed: touch.pressed;
+    out property <bool> has-hover: touch.has-hover;
+    callback clicked();
+
+    background: !enabled ? transparent
+        : touch.pressed ? tint.with-alpha(Theme.pressed-opacity)
+        : touch.has-hover ? tint.with-alpha(Theme.hover-opacity) : transparent;
+    animate background { duration: Motion.effects-fast; easing: Motion.effects-easing; }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Icon inherits Image {
+    in property <length> size: 24px;
+    width: size;
+    height: size;
+    colorize: Theme.colors.on-surface;
+    image-fit: contain;
+}
+
+// Shared base. MD3 expressive buttons squish their corners a little when pressed.
+component ButtonBase inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> enabled: true;
+    in property <color> container: transparent;
+    in property <color> content: Theme.colors.primary;
+    callback clicked();
+
+    height: 40px;
+    min-width: 48px;
+    border-radius: layer.pressed ? 8px : self.height / 2;
+    animate border-radius { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+    background: enabled ? container : (container == transparent ? transparent : Theme.colors.on-surface.with-alpha(0.12));
+    clip: true;
+
+    HorizontalLayout {
+        padding-left: has-icon ? 16px : 24px;
+        padding-right: 24px;
+        spacing: 8px;
+        alignment: center;
+        if has-icon: Icon {
+            y: (parent.height - self.height) / 2;
+            source: icon;
+            size: 20px;
+            colorize: enabled ? content : Theme.colors.on-surface.with-alpha(Theme.disabled-opacity);
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-size: Type.label-large;
+            font-weight: Type.medium;
+            font-family: Type.font-family;
+            color: enabled ? content : Theme.colors.on-surface.with-alpha(Theme.disabled-opacity);
+        }
+    }
+
+    layer := StateLayer {
+        tint: content;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FilledButton inherits ButtonBase {
+    container: Theme.colors.primary-container;
+    content: Theme.colors.on-primary-container;
+}
+
+export component TonalButton inherits ButtonBase {
+    container: Theme.colors.secondary-container;
+    content: Theme.colors.on-secondary-container;
+}
+
+export component TextButton inherits ButtonBase {
+    container: transparent;
+    content: Theme.colors.primary;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.colors.on-surface-variant;
+    in property <bool> enabled: true;
+    in property <length> size: 48px;
+    callback clicked();
+
+    width: size;
+    height: size;
+    border-radius: self.height / 2;
+    clip: true;
+
+    Icon {
+        source: icon;
+        colorize: enabled ? tint : tint.with-alpha(Theme.disabled-opacity);
+    }
+
+    StateLayer {
+        tint: root.tint;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}

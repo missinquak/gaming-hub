@@ -1,0 +1,152 @@
+// Material Design 3 design tokens.
+//
+// Every colour in the UI comes from the roles below. Rust fills
+// `Theme.dark-colors` and `Theme.light-colors` from the chosen themes (see
+// src/themes), and `Theme.mode` picks one of them: the system's light/dark
+// setting, always light, or always dark.
+import { Palette } from "std-widgets.slint";
+
+export struct ColorRoles {
+    primary: color,
+    on-primary: color,
+    primary-container: color,
+    on-primary-container: color,
+    secondary-container: color,
+    on-secondary-container: color,
+    surface: color,
+    surface-container-lowest: color,
+    surface-container-low: color,
+    surface-container: color,
+    surface-container-high: color,
+    surface-container-highest: color,
+    on-surface: color,
+    on-surface-variant: color,
+    outline: color,
+    outline-variant: color,
+    error: color,
+    scrim: color,
+}
+
+export global Theme {
+    // 0 = follow the system, 1 = light, 2 = dark
+    in-out property <int> mode: 0;
+    // Android reports light or dark; anything else (desktop) counts as dark.
+    out property <bool> is-dark: mode == 2 || (mode == 0 && Palette.color-scheme != ColorScheme.light);
+
+    // Defaults: the "Gaming Hub" themes, built around the orange accent from
+    // the Figma mock-up. Rust replaces them at start-up.
+    in-out property <ColorRoles> dark-colors: {
+        primary: #ffb68a,
+        on-primary: #522300,
+        primary-container: #ff8d28,
+        on-primary-container: #2e1300,
+        secondary-container: #5b4130,
+        on-secondary-container: #ffdcc7,
+        surface: #000000,
+        surface-container-lowest: #0a0806,
+        surface-container-low: #15110f,
+        surface-container: #1d1916,
+        surface-container-high: #282320,
+        surface-container-highest: #332d2a,
+        on-surface: #efe0d8,
+        on-surface-variant: #d7c3b8,
+        outline: #a08d83,
+        outline-variant: #52443c,
+        error: #ffb4ab,
+        scrim: #000000,
+    };
+    in-out property <ColorRoles> light-colors: {
+        primary: #964900,
+        on-primary: #ffffff,
+        primary-container: #ff8d28,
+        on-primary-container: #2e1300,
+        secondary-container: #ffdcc7,
+        on-secondary-container: #3a1d0a,
+        surface: #fff8f5,
+        surface-container-lowest: #ffffff,
+        surface-container-low: #fef1ea,
+        surface-container: #f9ebe4,
+        surface-container-high: #f3e5de,
+        surface-container-highest: #ede0d8,
+        on-surface: #221a15,
+        on-surface-variant: #52443c,
+        outline: #85736a,
+        outline-variant: #d7c3b8,
+        error: #ba1a1a,
+        scrim: #000000,
+    };
+
+    out property <ColorRoles> colors: is-dark ? dark-colors : light-colors;
+
+    // Accent palette from the Figma file. Used for built-in avatars now,
+    // and meant to become the accent picker later.
+    out property <[color]> accents: [#0088ff, #ffcc00, #34c759, #ff383c, #ff8d28, #00c8b3, #00c0e8];
+
+    // State layer opacities (MD3).
+    out property <float> hover-opacity: 0.08;
+    out property <float> pressed-opacity: 0.10;
+    out property <float> disabled-opacity: 0.38;
+}
+
+// Type scale (MD3). `font-family` empty = system font (Roboto on Android).
+// Custom fonts later: register them with the font loader and set this.
+export global Type {
+    in-out property <string> font-family: "";
+
+    out property <length> display-small: 36px;
+    out property <length> headline-large: 32px;
+    out property <length> headline-medium: 28px;
+    out property <length> headline-small: 24px;
+    out property <length> title-large: 22px;
+    out property <length> title-medium: 16px;
+    out property <length> title-small: 14px;
+    out property <length> body-large: 16px;
+    out property <length> body-medium: 14px;
+    out property <length> body-small: 12px;
+    out property <length> label-large: 14px;
+    out property <length> label-medium: 12px;
+    out property <length> label-small: 11px;
+
+    out property <int> regular: 400;
+    out property <int> medium: 500;
+    out property <int> bold: 700;
+}
+
+// Shape scale (MD3 corner radii).
+export global Shape {
+    out property <length> extra-small: 4px;
+    out property <length> small: 8px;
+    out property <length> medium: 12px;
+    out property <length> large: 16px;
+    out property <length> large-increased: 20px;
+    out property <length> extra-large: 28px;
+    out property <length> extra-large-increased: 32px;
+}
+
+// MD3 motion. Animation style maps to the MD3 motion schemes:
+//  0 expressive: spring physics with a little overshoot (MD3 Expressive "spatial" springs)
+//  1 normal:     MD3 standard scheme, springs with almost no bounce
+//  2 calm:       no overshoot, emphasized-decelerate easing, a bit slower
+// Turning animations off sets every duration to 0.
+// Set from Rust and the settings page.
+export global MotionSettings {
+    in-out property <bool> enabled: true;
+    in-out property <int> style: 0;
+}
+
+export global Motion {
+    property <bool> enabled: MotionSettings.enabled;
+    property <int> style: MotionSettings.style;
+
+    // Spatial: things that move or change size/shape.
+    out property <easing> spatial-easing: style == 0 ? spring(0.25) : style == 1 ? spring(0.08) : cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    out property <duration> spatial-fast: !enabled ? 0ms : style == 0 ? 350ms : style == 1 ? 300ms : 400ms;
+    out property <duration> spatial: !enabled ? 0ms : style == 0 ? 500ms : style == 1 ? 400ms : 550ms;
+    out property <duration> spatial-slow: !enabled ? 0ms : style == 0 ? 650ms : style == 1 ? 550ms : 700ms;
+
+    // Effects: colour and opacity. Never bouncy.
+    out property <easing> effects-easing: style == 2 ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 0.8, 0.34, 1.0);
+    out property <duration> effects-fast: !enabled ? 0ms : style == 2 ? 250ms : 150ms;
+    out property <duration> effects: !enabled ? 0ms : style == 2 ? 300ms : 200ms;
+    out property <duration> effects-slow: !enabled ? 0ms : style == 2 ? 400ms : 300ms;
+}

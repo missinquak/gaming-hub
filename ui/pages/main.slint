@@ -1,0 +1,168 @@
+// Centre page: the game library grid.
+import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon, StateLayer, IconButton, TonalButton } from "../components/buttons.slint";
+import { EmptyState, Spinner } from "../components/containers.slint";
+import { AppState, Game } from "../state.slint";
+import { Library } from "../library.slint";
+
+component GameTile inherits VerticalLayout {
+    in property <Game> game;
+    callback launch();
+    // Press and hold: offer to remove the game.
+    callback long-press();
+    spacing: 8px;
+
+    property <bool> held;
+    property <bool> is-pressed: layer.pressed;
+    changed is-pressed => {
+        if self.is-pressed {
+            self.held = false;
+        }
+    }
+
+    tile := Rectangle {
+        height: self.width;
+        border-radius: Shape.extra-large;
+        background: Theme.colors.surface-container-high;
+        clip: true;
+        // Expressive press feedback: the tile shrinks a little, more when held.
+        property <float> s: held && layer.pressed ? 0.88 : layer.pressed ? 0.94 : 1.0;
+        animate s { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        transform-scale: s;
+
+        if game.icon.width == 0: Icon {
+            source: Icons.gamepad;
+            size: parent.width * 0.4;
+            colorize: Theme.colors.on-surface-variant;
+        }
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: game.icon;
+            image-fit: cover;
+        }
+        layer := StateLayer {
+            clicked => {
+                if !root.held {
+                    root.launch();
+                }
+                root.held = false;
+            }
+        }
+        Timer {
+            interval: 450ms;
+            running: layer.pressed && !root.held;
+            triggered => {
+                root.held = true;
+                root.long-press();
+            }
+        }
+    }
+    Text {
+        text: game.name;
+        horizontal-alignment: center;
+        font-size: Type.label-large;
+        font-family: Type.font-family;
+        color: Theme.colors.on-surface;
+        overflow: elide;
+    }
+}
+
+export component MainPage inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    // Opens the "Add games" sheet.
+    callback add-games();
+    // Asks whether to remove `Library.remove-id` from the library.
+    callback remove-game();
+
+    property <length> side-padding: 16px;
+    property <length> gap: 16px;
+    property <int> columns: max(3, floor((self.width - 2 * side-padding + gap) / (96px + gap)));
+    property <length> tile-width: (self.width - 2 * side-padding - (columns - 1) * gap) / columns;
+    property <length> tile-height: tile-width + 28px;
+
+    VerticalLayout {
+        padding-top: safe-top + 32px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            padding-left: side-padding;
+            padding-right: side-padding - 4px;
+            spacing: 8px;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: @tr("Games");
+                    font-size: Type.headline-large;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface;
+                }
+                Text {
+                    text: AppState.games.length == 0 ? "" : @tr("{n} game" | "{n} games" % AppState.games.length);
+                    font-size: Type.body-medium;
+                    font-family: Type.font-family;
+                    color: Theme.colors.on-surface-variant;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                IconButton {
+                    icon: Icons.add;
+                    tint: Theme.colors.on-surface;
+                    clicked => { root.add-games(); }
+                }
+            }
+        }
+
+        if !Library.loaded: Rectangle {
+            vertical-stretch: 1;
+            Spinner {
+                y: (parent.height - self.height) / 2 - 48px;
+            }
+        }
+
+        if Library.loaded && AppState.games.length == 0: Rectangle {
+            vertical-stretch: 1;
+            VerticalLayout {
+                y: (parent.height - self.preferred-height) / 2 - 48px;
+                height: self.preferred-height;
+                EmptyState {
+                    icon: Icons.gamepad;
+                    title: @tr("No games yet");
+                    body: @tr("No installed games were found. You can add any app as a game.");
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    TonalButton {
+                        text: @tr("Add games");
+                        icon: Icons.add;
+                        has-icon: true;
+                        clicked => { root.add-games(); }
+                    }
+                }
+            }
+        }
+
+        if Library.loaded && AppState.games.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-height: ceil(AppState.games.length / columns) * (tile-height + gap) + safe-bottom + 112px;
+
+            for game[i] in AppState.games: GameTile {
+                x: side-padding + mod(i, columns) * (tile-width + gap);
+                y: 16px + floor(i / columns) * (tile-height + gap);
+                width: tile-width;
+                game: game;
+                launch => { AppState.launch-game(game.id); }
+                long-press => {
+                    Library.remove-id = game.id;
+                    Library.remove-name = game.name;
+                    root.remove-game();
+                }
+            }
+        }
+    }
+}

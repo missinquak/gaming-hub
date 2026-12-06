@@ -1,0 +1,183 @@
+// Right page: app settings.
+import { Theme, Type, MotionSettings } from "../theme/theme.slint";
+import { Icons } from "../theme/icons.slint";
+import { Icon } from "../components/buttons.slint";
+import { Switch, SegmentedButton } from "../components/controls.slint";
+import { Card, ListItem, SectionHeader } from "../components/containers.slint";
+import { AppState } from "../state.slint";
+
+// Language names are written in their own language, as Android does.
+export global Languages {
+    out property <[string]> native-names: [@tr("System default"), "English", "Русский", "Čeština"];
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    callback open-language();
+    // true opens the dark theme list, false the light one.
+    callback open-themes(bool);
+    callback open-about();
+
+    property <[string]> style-descriptions: [
+        @tr("Springy and lively, with a little bounce."),
+        @tr("Standard Material motion, quick and smooth."),
+        @tr("Slower and softer, without bounce."),
+    ];
+
+    Flickable {
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: safe-top + 32px;
+            padding-bottom: safe-bottom + 112px;
+            spacing: 12px;
+
+            Text {
+                text: @tr("Settings");
+                font-size: Type.headline-large;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+            }
+
+            // ---- Appearance ----
+            SectionHeader { text: @tr("Appearance"); }
+            Card {
+                VerticalLayout {
+                    ListItem {
+                        icon: Icons.palette;
+                        headline: @tr("Theme");
+                        supporting: Theme.mode == 1 ? @tr("Always light")
+                            : Theme.mode == 2 ? @tr("Always dark")
+                            : @tr("Follows the system's dark theme setting");
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-bottom: 8px;
+                        SegmentedButton {
+                            options: [@tr("System"), @tr("Light"), @tr("Dark")];
+                            selected: Theme.mode;
+                            select(i) => {
+                                Theme.mode = i;
+                                AppState.settings-changed();
+                            }
+                        }
+                    }
+                    ListItem {
+                        icon: Icons.dark-mode;
+                        headline: @tr("Dark theme");
+                        supporting: AppState.dark-themes[AppState.dark-theme].name;
+                        clickable: true;
+                        clicked => { root.open-themes(true); }
+                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                    }
+                    ListItem {
+                        icon: Icons.light-mode;
+                        headline: @tr("Light theme");
+                        supporting: AppState.light-themes[AppState.light-theme].name;
+                        clickable: true;
+                        clicked => { root.open-themes(false); }
+                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                    }
+                }
+            }
+
+            // ---- General ----
+            SectionHeader { text: @tr("General"); }
+            Card {
+                VerticalLayout {
+                    ListItem {
+                        icon: Icons.language;
+                        headline: @tr("App language");
+                        supporting: Languages.native-names[AppState.language];
+                        clickable: true;
+                        clicked => { root.open-language(); }
+                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                    }
+                }
+            }
+
+            // ---- Motion ----
+            SectionHeader { text: @tr("Animations"); }
+            Card {
+                VerticalLayout {
+                    ListItem {
+                        icon: Icons.animation;
+                        headline: @tr("Animations");
+                        supporting: @tr("Animate pages, buttons and dialogs");
+                        clickable: true;
+                        clicked => {
+                            MotionSettings.enabled = !MotionSettings.enabled;
+                            AppState.settings-changed();
+                        }
+                        Switch {
+                            checked: MotionSettings.enabled;
+                            toggled(on) => {
+                                MotionSettings.enabled = on;
+                                AppState.settings-changed();
+                            }
+                        }
+                    }
+                    ListItem {
+                        icon: Icons.motion;
+                        headline: @tr("Animation style");
+                        supporting: style-descriptions[MotionSettings.style];
+                        enabled: MotionSettings.enabled;
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-bottom: 16px;
+                        SegmentedButton {
+                            enabled: MotionSettings.enabled;
+                            options: [@tr("Expressive"), @tr("Normal"), @tr("Calm")];
+                            selected: MotionSettings.style;
+                            select(i) => {
+                                MotionSettings.style = i;
+                                AppState.settings-changed();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Play time ----
+            SectionHeader { text: @tr("Play time"); }
+            Card {
+                ListItem {
+                    icon: Icons.clock;
+                    headline: @tr("Track play time");
+                    supporting: @tr("Record how long you play each game. Data stays on this device.");
+                    clickable: true;
+                    clicked => {
+                        AppState.playtime-tracking = !AppState.playtime-tracking;
+                        AppState.settings-changed();
+                    }
+                    Switch {
+                        checked: AppState.playtime-tracking;
+                        toggled(on) => {
+                            AppState.playtime-tracking = on;
+                            AppState.settings-changed();
+                        }
+                    }
+                }
+            }
+
+            // ---- About ----
+            SectionHeader { text: @tr("About"); }
+            Card {
+                ListItem {
+                    icon: Icons.info;
+                    headline: @tr("About Gaming Hub");
+                    supporting: @tr("Version {}", AppState.version);
+                    clickable: true;
+                    clicked => { root.open-about(); }
+                    Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                }
+            }
+        }
+    }
+}

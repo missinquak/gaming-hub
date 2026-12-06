@@ -1,0 +1,304 @@
+// Gaming Hub main window.
+//
+//   [ Profile ] <-> [ Main / games ] <-> [ Settings ]
+//
+// Three pages side by side, swiped horizontally or picked from the floating
+// navigation pill at the bottom.
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Type, Shape, Motion, MotionSettings, ColorRoles } from "theme/theme.slint";
+import { Icons } from "theme/icons.slint";
+import { StateLayer } from "components/buttons.slint";
+import { RadioButton } from "components/controls.slint";
+import { Dialog } from "components/containers.slint";
+import { NavBar } from "components/navbar.slint";
+import { ProfilePage } from "pages/profile.slint";
+import { MainPage } from "pages/main.slint";
+import { SettingsPage, Languages } from "pages/settings.slint";
+import { ProfileEditor } from "sheets/profile-editor.slint";
+import { CropSheet } from "sheets/crop.slint";
+import { AddGamesSheet } from "sheets/add-games.slint";
+import { Library, AppEntry } from "library.slint";
+import { ThemePicker } from "sheets/theme-picker.slint";
+import { AppState, Game, AvatarKind, ThemeInfo } from "state.slint";
+
+export { Library, AppEntry }
+export { Theme, Type, MotionSettings, AppState, Game, AvatarKind, ColorRoles, ThemeInfo }
+
+export component AppWindow inherits Window {
+    title: "Gaming Hub";
+    preferred-width: 412px;
+    preferred-height: 915px;
+    background: Theme.colors.surface;
+    default-font-family: Type.font-family;
+    forward-focus: back-handler;
+
+    in-out property <bool> editor-open;
+    in-out property <bool> themes-open;
+    // Which list the theme picker shows.
+    in-out property <bool> themes-dark: true;
+    in-out property <bool> crop-open;
+
+    // Rust calls this when a picked photo is ready to crop.
+    callback show-crop();
+    show-crop => {
+        crop.reset();
+        crop-open = true;
+    }
+    in-out property <bool> language-open;
+    in-out property <bool> add-games-open;
+    in-out property <bool> remove-game-open;
+    in-out property <bool> about-open;
+
+    property <length> safe-top: self.safe-area-insets.top;
+    property <length> safe-bottom: self.safe-area-insets.bottom;
+
+    // Android back: close the top-most layer, then go back to the main page,
+    // then let the system close the app.
+    back-handler := FocusScope {
+        key-pressed(event) => {
+            if event.text != Key.Back && event.text != Key.Escape {
+                return reject;
+            }
+            if crop-open {
+                crop-open = false;
+            } else if themes-open {
+                themes-open = false;
+            } else if editor-open {
+                AppState.cancel-edit-profile();
+                editor-open = false;
+            } else if remove-game-open {
+                remove-game-open = false;
+            } else if add-games-open {
+                add-games.close();
+            } else if language-open {
+                language-open = false;
+            } else if about-open {
+                about-open = false;
+            } else if AppState.page != 1 {
+                AppState.page = 1;
+            } else {
+                return reject;
+            }
+            accept
+        }
+
+        // ---- Pager ----
+        Rectangle {
+            clip: true;
+
+            swipe := SwipeGestureHandler {
+                // With animations off, a swipe can't follow the finger smoothly,
+                // so pages change only through the navigation bar.
+                enabled: MotionSettings.enabled;
+                handle-swipe-left: AppState.page < 2;
+                handle-swipe-right: AppState.page > 0;
+
+                property <length> drag: self.swiping ? self.current-position.x - self.pressed-position.x : 0px;
+
+                swiped => {
+                    if self.current-position.x - self.pressed-position.x < -root.width * 0.2 {
+                        AppState.page = min(2, AppState.page + 1);
+                    } else if self.current-position.x - self.pressed-position.x > root.width * 0.2 {
+                        AppState.page = max(0, AppState.page - 1);
+                    }
+                }
+
+                strip := Rectangle {
+                    x: -AppState.page * root.width + swipe.drag;
+                    width: 3 * root.width;
+                    animate x {
+                        duration: swipe.swiping ? 0ms : Motion.spatial;
+                        easing: Motion.spatial-easing;
+                    }
+
+                    ProfilePage {
+                        x: 0;
+                        width: root.width;
+                        safe-top: root.safe-top;
+                        safe-bottom: root.safe-bottom;
+                        edit-profile => {
+                            AppState.begin-edit-profile();
+                            editor-open = true;
+                        }
+                        open-settings => { AppState.page = 2; }
+                    }
+                    MainPage {
+                        x: root.width;
+                        width: root.width;
+                        safe-top: root.safe-top;
+                        safe-bottom: root.safe-bottom;
+                        add-games => {
+                            add-games.reset();
+                            add-games-open = true;
+                        }
+                        remove-game => { remove-game-open = true; }
+                    }
+                    SettingsPage {
+                        x: 2 * root.width;
+                        width: root.width;
+                        safe-top: root.safe-top;
+                        safe-bottom: root.safe-bottom;
+                        open-language => { language-open = true; }
+                        open-about => { about-open = true; }
+                        open-themes(dark) => {
+                            themes-dark = dark;
+                            themes-open = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        NavBar {
+            x: (root.width - self.width) / 2;
+            y: editor-open || add-games-open || themes-open ? root.height + 16px : root.height - root.safe-bottom - 16px - self.height;
+            animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
+            page: AppState.page;
+            profile-label: @tr("Profile");
+            home-label: @tr("Games");
+            settings-label: @tr("Settings");
+            navigate(p) => { AppState.page = p; }
+        }
+
+        // ---- Overlays ----
+        ProfileEditor {
+            open: editor-open;
+            safe-top: root.safe-top;
+            safe-bottom: root.safe-bottom;
+            close => {
+                AppState.cancel-edit-profile();
+                editor-open = false;
+            }
+            save => {
+                AppState.save-profile();
+                editor-open = false;
+            }
+            choose-photo => { AppState.choose-photo(); }
+        }
+
+        ThemePicker {
+            open: themes-open;
+            dark: themes-dark;
+            safe-top: root.safe-top;
+            safe-bottom: root.safe-bottom;
+            close => { themes-open = false; }
+        }
+
+        add-games := AddGamesSheet {
+            open: add-games-open;
+            safe-top: root.safe-top;
+            safe-bottom: root.safe-bottom;
+            close => {
+                self.reset();
+                add-games-open = false;
+            }
+        }
+
+        Dialog {
+            open: remove-game-open;
+            title: @tr("Remove {}?", Library.remove-name);
+            dismiss-text: @tr("Cancel");
+            confirm-text: @tr("Remove");
+            dismissed => { remove-game-open = false; }
+            confirmed => {
+                Library.set-in-library(Library.remove-id, false);
+                remove-game-open = false;
+            }
+
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                Text {
+                    text: @tr("The game stays installed. You can add it back from Add games.");
+                    font-size: Type.body-medium;
+                    color: Theme.colors.on-surface-variant;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        crop := CropSheet {
+            open: crop-open;
+            safe-top: root.safe-top;
+            safe-bottom: root.safe-bottom;
+            close => { crop-open = false; }
+            done => { crop-open = false; }
+        }
+
+        Dialog {
+            open: language-open;
+            title: @tr("App language");
+            dismiss-text: @tr("Close");
+            dismissed => { language-open = false; }
+
+            VerticalLayout {
+                for name[i] in Languages.native-names: Rectangle {
+                    height: 56px;
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        spacing: 16px;
+                        RadioButton {
+                            y: (parent.height - self.height) / 2;
+                            checked: AppState.language == i;
+                        }
+                        Text {
+                            text: name;
+                            vertical-alignment: center;
+                            font-size: Type.body-large;
+                            color: Theme.colors.on-surface;
+                        }
+                    }
+                    StateLayer {
+                        clicked => {
+                            AppState.language = i;
+                            AppState.language-selected(i);
+                            language-open = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        Dialog {
+            open: about-open;
+            has-icon: true;
+            icon: Icons.gamepad;
+            title: "Gaming Hub";
+            confirm-text: @tr("OK");
+            confirmed => { about-open = false; }
+            dismissed => { about-open = false; }
+
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                spacing: 12px;
+                Text {
+                    text: @tr("Version {}", AppState.version);
+                    horizontal-alignment: center;
+                    font-size: Type.body-medium;
+                    color: Theme.colors.on-surface-variant;
+                }
+                Text {
+                    text: @tr("A minimal game launcher. No accounts, no streaks, no online games. Everything stays on your device.");
+                    horizontal-alignment: center;
+                    font-size: Type.body-medium;
+                    color: Theme.colors.on-surface;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: @tr("Icons: SVG Repo (Game Menu Icons). License: Apache-2.0.");
+                    horizontal-alignment: center;
+                    font-size: Type.body-small;
+                    color: Theme.colors.on-surface-variant;
+                    wrap: word-wrap;
+                }
+                // Required attribution for Slint's royalty-free licence.
+                HorizontalLayout {
+                    alignment: center;
+                    AboutSlint { max-height: 120px; }
+                }
+            }
+        }
+    }
+}
