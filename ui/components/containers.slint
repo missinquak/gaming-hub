@@ -20,6 +20,7 @@ export component SectionHeader inherits Text {
 export component ListItem inherits Rectangle {
     in property <image> icon;
     in property <bool> has-icon: true;
+    in property <length> icon-size: 24px;
     in property <string> headline;
     in property <string> supporting;
     in property <bool> enabled: true;
@@ -44,6 +45,7 @@ export component ListItem inherits Rectangle {
         if has-icon: Icon {
             y: (parent.height - self.height) / 2;
             source: icon;
+            size: root.icon-size;
             colorize: Theme.colors.on-surface-variant;
         }
         VerticalLayout {

@@ -95,7 +95,24 @@ export component AppWindow inherits Window {
                     easing: Motion.spatial-easing;
                 }
 
-                ProfilePage {
+                // Soft glow in the avatar's Material You primary colour, as drawn in
+                // Figma for a 412px-wide screen: a 600px circle centred 104px above
+                // the avatar, fading linearly to transparent. It sits behind the
+                // pages and outside their clipping, so it spills onto the Games page.
+                // Size and offset scale with the screen width.
+                Rectangle {
+                    property <float> scale: root.width / 412px;
+                    property <color> glow: Theme.is-dark ? AppState.avatar-glow-dark : AppState.avatar-glow-light;
+                    width: 600px * scale;
+                    height: self.width;
+                    x: (root.width - self.width) / 2;
+                    y: profile-page.avatar-center-y - self.height / 2 - 104px * scale;
+                    // The circle's edge is at 70.7% of Slint's gradient ray.
+                    background: @radial-gradient(circle,
+                        glow 0%,
+                        glow.with-alpha(0) 70.7%);
+                }
+                profile-page := ProfilePage {
                     x: 0;
                     width: root.width;
                     safe-top: root.safe-top;

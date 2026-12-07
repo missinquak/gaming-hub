@@ -1571,7 +1571,7 @@ dependencies = [
 
 [[package]]
 name = "gaming-hub"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "android_logger",
  "dirs",

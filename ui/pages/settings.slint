@@ -58,6 +58,7 @@ export component SettingsPage inherits Rectangle {
                 Card {
                     VerticalLayout {
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.palette;
                             headline: @tr("Theme");
                             supporting: Theme.mode == 1 ? @tr("Always light")
@@ -78,22 +79,25 @@ export component SettingsPage inherits Rectangle {
                             }
                         }
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.dark-mode;
                             headline: @tr("Dark theme");
                             supporting: AppState.dark-themes[AppState.dark-theme].name;
                             clickable: true;
                             clicked => { root.open-themes(true); }
-                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
                         }
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.light-mode;
                             headline: @tr("Light theme");
                             supporting: AppState.light-themes[AppState.light-theme].name;
                             clickable: true;
                             clicked => { root.open-themes(false); }
-                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
                         }
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.edit;
                             headline: @tr("Navigation bar size");
                             Text {
@@ -130,12 +134,13 @@ export component SettingsPage inherits Rectangle {
                 Card {
                     VerticalLayout {
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.language;
                             headline: @tr("App language");
                             supporting: Languages.native-names[AppState.language];
                             clickable: true;
                             clicked => { root.open-language(); }
-                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
                         }
                     }
                 }
@@ -145,6 +150,7 @@ export component SettingsPage inherits Rectangle {
                 Card {
                     VerticalLayout {
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.animation;
                             headline: @tr("Animations");
                             supporting: @tr("Animate pages, buttons and dialogs");
@@ -162,6 +168,7 @@ export component SettingsPage inherits Rectangle {
                             }
                         }
                         ListItem {
+                            icon-size: 30px;
                             icon: Icons.motion;
                             headline: @tr("Animation style");
                             supporting: style-descriptions[MotionSettings.style];
@@ -187,36 +194,42 @@ export component SettingsPage inherits Rectangle {
                 // ---- Play time ----
                 SectionHeader { text: @tr("Play time"); }
                 Card {
-                    ListItem {
-                        icon: Icons.clock;
-                        headline: @tr("Track play time");
-                        supporting: @tr("Record how long you play each game. Data stays on this device.");
-                        clickable: true;
-                        clicked => {
-                            AppState.playtime-tracking = !AppState.playtime-tracking;
-                            AppState.settings-changed();
-                            if AppState.playtime-tracking && !AppState.usage-access {
-                                AppState.request-usage-access();
-                            }
-                        }
-                        Switch {
-                            checked: AppState.playtime-tracking;
-                            toggled(on) => {
-                                AppState.playtime-tracking = on;
+                    // A layout stacks the rows; without one the usage access row
+                    // was drawn on top of the switch row.
+                    VerticalLayout {
+                        ListItem {
+                            icon-size: 30px;
+                            icon: Icons.clock;
+                            headline: @tr("Track play time");
+                            supporting: @tr("Record how long you play each game. Data stays on this device.");
+                            clickable: true;
+                            clicked => {
+                                AppState.playtime-tracking = !AppState.playtime-tracking;
                                 AppState.settings-changed();
-                                if on && !AppState.usage-access {
+                                if AppState.playtime-tracking && !AppState.usage-access {
                                     AppState.request-usage-access();
                                 }
                             }
+                            Switch {
+                                checked: AppState.playtime-tracking;
+                                toggled(on) => {
+                                    AppState.playtime-tracking = on;
+                                    AppState.settings-changed();
+                                    if on && !AppState.usage-access {
+                                        AppState.request-usage-access();
+                                    }
+                                }
+                            }
                         }
-                    }
-                    if AppState.playtime-tracking && !AppState.usage-access: ListItem {
-                        icon: Icons.lock;
-                        headline: @tr("Allow usage access");
-                        supporting: @tr("Android only shares how long apps were open after you allow usage access for Gaming Hub.");
-                        clickable: true;
-                        clicked => { AppState.request-usage-access(); }
-                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                        if AppState.playtime-tracking && !AppState.usage-access: ListItem {
+                            icon-size: 30px;
+                            icon: Icons.lock;
+                            headline: @tr("Allow usage access");
+                            supporting: @tr("Android only shares how long apps were open after you allow usage access for Gaming Hub.");
+                            clickable: true;
+                            clicked => { AppState.request-usage-access(); }
+                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
+                        }
                     }
                 }
 
@@ -224,12 +237,13 @@ export component SettingsPage inherits Rectangle {
                 SectionHeader { text: @tr("About"); }
                 Card {
                     ListItem {
+                        icon-size: 30px;
                         icon: Icons.info;
                         headline: @tr("About Gaming Hub");
                         supporting: @tr("Version {}", AppState.version);
                         clickable: true;
                         clicked => { root.open-about(); }
-                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; }
+                        Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
                     }
                 }
             }
