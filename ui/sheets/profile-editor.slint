@@ -4,7 +4,7 @@ import { Icons } from "../theme/icons.slint";
 import { Icon, StateLayer, TonalButton } from "../components/buttons.slint";
 import { TopAppBar, SectionHeader } from "../components/containers.slint";
 import { TextField } from "../components/text-field.slint";
-import { Avatar, AvatarKind } from "../components/avatar.slint";
+import { Avatar, AvatarKind, FramedAvatar } from "../components/avatar.slint";
 import { AppState } from "../state.slint";
 
 component AvatarChoice inherits Rectangle {
@@ -32,6 +32,31 @@ component AvatarChoice inherits Rectangle {
     }
     StateLayer {
         border-radius: 30px;
+        clicked => { root.clicked(); }
+    }
+}
+
+// One frame style, shown on a small copy of the draft avatar.
+component FrameChoice inherits Rectangle {
+    in property <int> frame;
+    in property <bool> selected;
+    callback clicked();
+
+    height: self.width;
+    border-radius: Shape.large;
+    background: selected ? Theme.colors.secondary-container : Theme.colors.surface-container;
+    animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+    clip: true;
+
+    FramedAvatar {
+        size: root.width * 0.62;
+        kind: AppState.draft-kind;
+        builtin-index: AppState.draft-builtin;
+        builtin-icon: AppState.draft-icon;
+        photo: AppState.draft-photo;
+        frame: root.frame;
+    }
+    StateLayer {
         clicked => { root.clicked(); }
     }
 }
@@ -84,12 +109,13 @@ export component ProfileEditor inherits Rectangle {
 
                 HorizontalLayout {
                     alignment: center;
-                    Avatar {
+                    FramedAvatar {
                         size: 128px;
                         kind: AppState.draft-kind;
                         builtin-index: AppState.draft-builtin;
                         builtin-icon: AppState.draft-icon;
                         photo: AppState.draft-photo;
+                        frame: AppState.draft-frame;
                     }
                 }
 
@@ -97,6 +123,23 @@ export component ProfileEditor inherits Rectangle {
                     label: @tr("Nickname");
                     text <=> AppState.draft-nickname;
                     max-length: AppState.nickname-max-length;
+                }
+
+                SectionHeader { text: @tr("Frame"); }
+                Rectangle {
+                    // "None" plus the five styles.
+                    property <int> count: 6;
+                    property <length> cell: 72px;
+                    property <int> cols: max(1, floor((self.width + choice-gap) / (cell + choice-gap)));
+                    height: ceil(count / cols) * (cell + choice-gap) - choice-gap;
+                    for f in count: FrameChoice {
+                        x: mod(f, parent.cols) * (parent.cell + choice-gap);
+                        y: floor(f / parent.cols) * (parent.cell + choice-gap);
+                        width: parent.cell;
+                        frame: f;
+                        selected: AppState.draft-frame == f;
+                        clicked => { AppState.draft-frame = f; }
+                    }
                 }
 
                 SectionHeader { text: @tr("Colour"); }

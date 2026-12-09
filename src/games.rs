@@ -121,7 +121,7 @@ pub fn setup(ui: &AppWindow) {
 
     // Rescan whenever the app comes back to the foreground.
     let weak = ui.as_weak();
-    crate::platform::set_resume_hook(move || {
+    crate::platform::add_resume_hook(move || {
         let weak = weak.clone();
         let _ = slint::invoke_from_event_loop(move || scan(weak));
     });

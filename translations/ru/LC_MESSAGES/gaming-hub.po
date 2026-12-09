@@ -351,3 +351,72 @@ msgstr "Размер панели навигации"
 
 msgid "{}%"
 msgstr "{}%"
+
+msgid "Tonal spot"
+msgstr "Тональный акцент"
+
+msgid "Content"
+msgstr "Контент"
+
+msgid "Fidelity"
+msgstr "Точный"
+
+msgid "Fruit salad"
+msgstr "Фруктовый салат"
+
+msgid "Monochrome"
+msgstr "Монохром"
+
+msgid "Neutral"
+msgstr "Нейтральный"
+
+msgid "Rainbow"
+msgstr "Радуга"
+
+msgid "Vibrant"
+msgstr "Насыщенный"
+
+msgid "Matugen"
+msgstr "Matugen"
+
+msgid "Material You colours generated from your wallpaper."
+msgstr "Цвета Material You из ваших обоев."
+
+msgid "Android didn't share a wallpaper colour, so the default orange is used."
+msgstr "Android не сообщил цвет обоев, поэтому используется оранжевый по умолчанию."
+
+msgid "Material You colours generated from your profile picture."
+msgstr "Цвета Material You из изображения профиля."
+
+msgid "Material You colours generated from the colour you pick."
+msgstr "Цвета Material You из выбранного вами цвета."
+
+msgid "Colour source"
+msgstr "Источник цвета"
+
+msgid "Wallpaper"
+msgstr "Обои"
+
+msgid "Style"
+msgstr "Стиль"
+
+msgid "Frame"
+msgstr "Рамка"
+
+msgid "Font"
+msgstr "Шрифт"
+
+msgid "Import font"
+msgstr "Импортировать шрифт"
+
+msgid "Pick a .ttf or .otf file. It is copied into the app and used for all text."
+msgstr "Выберите файл .ttf или .otf. Он будет скопирован в приложение и применён ко всему тексту."
+
+msgid "That file isn't a .ttf or .otf font."
+msgstr "Этот файл не является шрифтом .ttf или .otf."
+
+msgid "That font file is too big."
+msgstr "Этот файл шрифта слишком большой."
+
+msgid "That font couldn't be read."
+msgstr "Не удалось прочитать этот шрифт."

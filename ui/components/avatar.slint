@@ -32,3 +32,111 @@ export component Avatar inherits Rectangle {
         image-fit: cover;
     }
 }
+
+// The avatar with an optional frame around it. The frame needs a little
+// room, so this is `room` wider on each side than the picture, frame or not
+// (the layout doesn't jump when the frame changes).
+//   0 none, 1 ring, 2 double ring, 3 gradient ring, 4 dots, 5 cookie
+//   (the scalloped "cookie" shape from MD3 Expressive).
+export component FramedAvatar inherits Rectangle {
+    in property <AvatarKind> kind: AvatarKind.builtin;
+    in property <int> builtin-index: 4;
+    in property <int> builtin-icon: 0;
+    in property <image> photo;
+    in property <length> size: 96px;
+    in property <int> frame: 0;
+    out property <length> room: size * 0.11;
+
+    // Frame colours follow the theme.
+    property <color> main: Theme.colors.primary;
+
+    width: size + 2 * room;
+    height: self.width;
+
+    // 1: a ring with a gap.
+    if frame == 1: Rectangle {
+        width: root.size + root.room * 1.5;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: root.size * 0.035;
+        border-color: root.main;
+    }
+    // 2: two thin rings.
+    if frame == 2: Rectangle {
+        width: root.size + root.room * 2;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: max(1.5px, root.size * 0.018);
+        border-color: root.main;
+    }
+    if frame == 2: Rectangle {
+        width: root.size + root.room;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: max(1.5px, root.size * 0.018);
+        border-color: root.main.with-alpha(0.55);
+    }
+    // 3: a thick ring that fades out and back in around the circle, like a
+    // comet. Drawn as overlapping opaque discs, so it looks the same on every renderer.
+    if frame == 3: Rectangle {
+        property <int> count: 96;
+        property <length> radius: root.size / 2 + root.room * 0.55;
+        property <length> thickness: root.size * 0.055;
+        for i in count: Rectangle {
+            property <angle> a: i * 360deg / count - 90deg;
+            // Full colour at the top, fading into the container colour at the bottom.
+            property <float> t: abs(i / count * 2 - 1);
+            x: parent.width / 2 + radius * cos(a) - self.width / 2;
+            y: parent.height / 2 + radius * sin(a) - self.height / 2;
+            width: thickness;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.main.mix(Theme.colors.secondary-container, t);
+        }
+    }
+    // 4: a ring of dots.
+    if frame == 4: Rectangle {
+        property <int> count: 18;
+        property <length> radius: root.size / 2 + root.room * 0.55;
+        property <length> dot: root.size * 0.05;
+        for i in count: Rectangle {
+            property <angle> a: i * 360deg / count;
+            x: parent.width / 2 + radius * cos(a) - self.width / 2;
+            y: parent.height / 2 + radius * sin(a) - self.height / 2;
+            width: mod(i, 2) == 0 ? dot : dot * 0.6;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: mod(i, 2) == 0 ? root.main : root.main.with-alpha(0.6);
+        }
+    }
+    // 5: scalloped "cookie" shape behind the picture: a disc with round
+    // bumps all around its edge.
+    if frame == 5: Rectangle {
+        property <int> count: 12;
+        property <length> lobe: root.size * 0.3;
+        property <length> radius: root.size / 2 + root.room - lobe / 2;
+        Rectangle {
+            width: root.size + root.room * 0.9;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.main;
+        }
+        for i in count: Rectangle {
+            property <angle> a: i * 360deg / count;
+            x: parent.width / 2 + radius * cos(a) - self.width / 2;
+            y: parent.height / 2 + radius * sin(a) - self.height / 2;
+            width: lobe;
+            height: lobe;
+            border-radius: lobe / 2;
+            background: root.main;
+        }
+    }
+
+    Avatar {
+        size: root.size;
+        kind: root.kind;
+        builtin-index: root.builtin-index;
+        builtin-icon: root.builtin-icon;
+        photo: root.photo;
+    }
+}

@@ -49,6 +49,32 @@ export component AppWindow inherits Window {
     in-out property <bool> add-games-open;
     in-out property <bool> remove-game-open;
     in-out property <bool> about-open;
+    in-out property <bool> font-open;
+
+    // Launch animation: 0 = first frame, 1 = logo showing, 2 = done.
+    // With animations off it ends at once and nothing of it is drawn.
+    property <int> intro: 0;
+    Timer {
+        interval: 16ms;
+        running: root.intro == 0;
+        triggered => {
+            if MotionSettings.enabled {
+                root.intro = 1;
+            } else {
+                root.intro = 2;
+                AppState.intro-done = true;
+            }
+        }
+    }
+    Timer {
+        interval: Motion.intro-hold;
+        running: root.intro == 1;
+        triggered => {
+            root.intro = 2;
+            AppState.intro-done = true;
+        }
+    }
+    property <bool> intro-playing: MotionSettings.enabled && root.intro < 2;
 
     property <length> safe-top: self.safe-area-insets.top;
     property <length> safe-bottom: self.safe-area-insets.bottom;
@@ -73,6 +99,8 @@ export component AppWindow inherits Window {
                 add-games.close();
             } else if language-open {
                 language-open = false;
+            } else if font-open {
+                font-open = false;
             } else if about-open {
                 about-open = false;
             } else if AppState.page != 1 {
@@ -86,6 +114,11 @@ export component AppWindow inherits Window {
         // ---- Pager ----
         Rectangle {
             clip: true;
+            // Launch animation: the pages grow into place behind the logo.
+            opacity: root.intro-playing ? 0 : 1;
+            transform-scale: root.intro-playing ? 0.92 : 1;
+            animate opacity { duration: Motion.effects-slow; easing: Motion.effects-easing; }
+            animate transform-scale { duration: Motion.spatial-slow; easing: Motion.spatial-easing; }
 
             strip := Rectangle {
                 x: -AppState.page * root.width + Pager.drag;
@@ -141,6 +174,10 @@ export component AppWindow inherits Window {
                     safe-bottom: root.safe-bottom;
                     open-language => { language-open = true; }
                     open-about => { about-open = true; }
+                    open-font => {
+                        AppState.font-error = 0;
+                        font-open = true;
+                    }
                     open-themes(dark) => {
                         themes-dark = dark;
                         themes-open = true;
@@ -151,7 +188,8 @@ export component AppWindow inherits Window {
 
         NavBar {
             x: (root.width - self.width) / 2;
-            y: editor-open || add-games-open || themes-open ? root.height + 16px : root.height - root.safe-bottom - 16px - self.height;
+            // Hidden under the screen edge while the launch animation plays.
+            y: editor-open || add-games-open || themes-open || root.intro-playing ? root.height + 16px : root.height - root.safe-bottom - 16px - self.height;
             animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
             page: AppState.page;
             size-scale: AppState.navbar-scale;
@@ -262,6 +300,65 @@ export component AppWindow inherits Window {
         }
 
         Dialog {
+            open: font-open;
+            title: @tr("Font");
+            dismiss-text: @tr("Close");
+            confirm-text: @tr("Import font");
+            dismissed => { font-open = false; }
+            confirmed => { AppState.choose-font(); }
+
+            VerticalLayout {
+                // System font, and the imported one if there is one.
+                for option[i] in AppState.font-name == "" ? [@tr("System default")] : [@tr("System default"), AppState.font-name]: Rectangle {
+                    height: 56px;
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        spacing: 16px;
+                        RadioButton {
+                            y: (parent.height - self.height) / 2;
+                            checked: (AppState.font-name == "") == (i == 0);
+                        }
+                        Text {
+                            text: option;
+                            vertical-alignment: center;
+                            font-size: Type.body-large;
+                            color: Theme.colors.on-surface;
+                            overflow: elide;
+                        }
+                    }
+                    StateLayer {
+                        clicked => {
+                            if i == 0 && AppState.font-name != "" {
+                                AppState.reset-font();
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 8px;
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Pick a .ttf or .otf file. It is copied into the app and used for all text.");
+                        font-size: Type.body-medium;
+                        color: Theme.colors.on-surface-variant;
+                        wrap: word-wrap;
+                    }
+                    if AppState.font-error != 0: Text {
+                        text: AppState.font-error == 1 ? @tr("That file isn't a .ttf or .otf font.")
+                            : AppState.font-error == 2 ? @tr("That font file is too big.")
+                            : @tr("That font couldn't be read.");
+                        font-size: Type.body-medium;
+                        color: Theme.colors.error;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        Dialog {
             open: about-open;
             has-icon: true;
             icon: Icons.gamepad;
@@ -299,6 +396,49 @@ export component AppWindow inherits Window {
                     alignment: center;
                     AboutSlint { max-height: 120px; }
                 }
+            }
+        }
+    
+        // ---- Launch animation ----
+        // The app's helmet on a Material You circle. It pops in, then grows
+        // and fades away while the pages scale in underneath.
+        if MotionSettings.enabled: Rectangle {
+            background: Theme.colors.surface;
+            opacity: root.intro < 2 ? 1 : 0;
+            animate opacity { duration: Motion.effects-slow; easing: Motion.effects-easing; }
+            visible: self.opacity > 0;
+            // Swallow taps while it shows.
+            TouchArea { enabled: root.intro < 2; }
+
+            property <length> logo: min(root.width, root.height) * 0.3;
+            logo-circle := Rectangle {
+                width: root.intro == 0 ? logo * 0.5 : root.intro == 1 ? logo : logo * 1.3;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: Theme.colors.primary-container;
+                animate width { duration: Motion.spatial-slow; easing: Motion.spatial-easing; }
+                transform-rotation: root.intro == 0 ? -30deg : 0deg;
+                animate transform-rotation { duration: Motion.spatial-slow; easing: Motion.spatial-easing; }
+                clip: true;
+                Image {
+                    // The adaptive icon foreground has a margin around the helmet.
+                    width: parent.width * 1.15;
+                    height: self.width;
+                    source: @image-url("../android/res/mipmap-xxxhdpi/ic_launcher_foreground.png");
+                    colorize: Theme.colors.on-primary-container;
+                    image-fit: contain;
+                }
+            }
+            Text {
+                y: (root.height + logo) / 2 + 24px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: "Gaming Hub";
+                font-size: Type.headline-small;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+                opacity: root.intro == 1 ? 1 : 0;
+                animate opacity { duration: Motion.effects; easing: Motion.effects-easing; }
             }
         }
     }

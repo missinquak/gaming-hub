@@ -3,7 +3,8 @@
 import { Theme, Type, Shape, Motion, ColorRoles } from "../theme/theme.slint";
 import { Icons } from "../theme/icons.slint";
 import { Icon, StateLayer } from "../components/buttons.slint";
-import { TopAppBar } from "../components/containers.slint";
+import { TopAppBar, Card } from "../components/containers.slint";
+import { SegmentedButton } from "../components/controls.slint";
 import { AppState, ThemeInfo } from "../state.slint";
 
 // A miniature of the app drawn in the theme's own colours.
@@ -135,6 +136,175 @@ component ThemeCard inherits Rectangle {
     }
 }
 
+// MD3 filter chip.
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+
+    height: 32px;
+    border-radius: Shape.small;
+    border-width: selected ? 0px : 1px;
+    border-color: Theme.colors.outline-variant;
+    background: selected ? Theme.colors.secondary-container : transparent;
+    animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+    clip: true;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: selected ? 4px : 0px;
+        alignment: center;
+        animate spacing { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        Icon {
+            y: (parent.height - self.height) / 2;
+            source: Icons.check;
+            size: selected ? 16px : 0px;
+            colorize: Theme.colors.on-secondary-container;
+            animate size { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-size: Type.label-large;
+            font-weight: Type.medium;
+            font-family: Type.font-family;
+            color: selected ? Theme.colors.on-secondary-container : Theme.colors.on-surface-variant;
+            overflow: elide;
+        }
+    }
+    StateLayer {
+        tint: Theme.colors.on-surface;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A colour to seed Matugen with.
+component Swatch inherits Rectangle {
+    in property <color> swatch;
+    in property <bool> selected;
+    callback clicked();
+
+    width: 44px;
+    height: 44px;
+    border-radius: self.width / 2;
+    border-width: selected ? 3px : 0px;
+    border-color: Theme.colors.on-surface;
+    animate border-width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+
+    Rectangle {
+        width: selected ? 30px : 36px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.swatch;
+        animate width { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// Options of the Matugen theme: where the seed colour comes from and which
+// matugen scheme type turns it into colours.
+component MatugenOptions inherits Card {
+    property <[string]> variants: [
+        @tr("Tonal spot"), @tr("Content"), @tr("Expressive"), @tr("Fidelity"), @tr("Fruit salad"),
+        @tr("Monochrome"), @tr("Neutral"), @tr("Rainbow"), @tr("Vibrant"),
+    ];
+    property <length> chip-gap: 8px;
+    property <int> chip-columns: 3;
+    property <length> chip-width: (self.width - 32px - (chip-columns - 1) * chip-gap) / chip-columns;
+    property <length> swatch-gap: 4px;
+    property <int> swatch-columns: max(1, floor((self.width - 32px + swatch-gap) / (44px + swatch-gap)));
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 24px;
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 12px;
+                background: AppState.matugen-seed;
+                animate background { duration: Motion.effects; easing: Motion.effects-easing; }
+            }
+            Text {
+                text: @tr("Matugen");
+                vertical-alignment: center;
+                font-size: Type.title-medium;
+                font-weight: Type.medium;
+                font-family: Type.font-family;
+                color: Theme.colors.on-surface;
+            }
+        }
+        Text {
+            text: AppState.matugen-source == 0
+                ? (AppState.wallpaper-available
+                    ? @tr("Material You colours generated from your wallpaper.")
+                    : @tr("Android didn't share a wallpaper colour, so the default orange is used."))
+                : AppState.matugen-source == 1
+                    ? @tr("Material You colours generated from your profile picture.")
+                    : @tr("Material You colours generated from the colour you pick.");
+            font-size: Type.body-medium;
+            font-family: Type.font-family;
+            color: Theme.colors.on-surface-variant;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: @tr("Colour source");
+            font-size: Type.label-large;
+            font-weight: Type.medium;
+            font-family: Type.font-family;
+            color: Theme.colors.primary;
+        }
+        SegmentedButton {
+            options: [@tr("Wallpaper"), @tr("Profile"), @tr("Colour")];
+            selected: AppState.matugen-source;
+            select(i) => {
+                AppState.matugen-source = i;
+                AppState.matugen-changed();
+            }
+        }
+        if AppState.matugen-source == 2: Rectangle {
+            height: ceil(AppState.matugen-colors.length / swatch-columns) * (44px + swatch-gap) - swatch-gap;
+            for c[i] in AppState.matugen-colors: Swatch {
+                x: mod(i, swatch-columns) * (44px + swatch-gap);
+                y: floor(i / swatch-columns) * (44px + swatch-gap);
+                swatch: c;
+                selected: AppState.matugen-color == i;
+                clicked => {
+                    AppState.matugen-color = i;
+                    AppState.matugen-changed();
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Style");
+            font-size: Type.label-large;
+            font-weight: Type.medium;
+            font-family: Type.font-family;
+            color: Theme.colors.primary;
+        }
+        Rectangle {
+            height: ceil(variants.length / chip-columns) * (32px + chip-gap) - chip-gap;
+            for name[i] in variants: Chip {
+                x: mod(i, chip-columns) * (chip-width + chip-gap);
+                y: floor(i / chip-columns) * (32px + chip-gap);
+                width: chip-width;
+                text: name;
+                selected: AppState.matugen-variant == i;
+                clicked => {
+                    AppState.matugen-variant = i;
+                    AppState.matugen-changed();
+                }
+            }
+        }
+    }
+}
+
 export component ThemePicker inherits Rectangle {
     in property <bool> open;
     // true lists the dark themes, false the light ones.
@@ -167,12 +337,19 @@ export component ThemePicker inherits Rectangle {
 
         Flickable {
             vertical-stretch: 1;
-            content-height: grid.height + 8px + safe-bottom + 32px;
+            content-height: body.preferred-height;
+
+            body := VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: safe-bottom + 32px;
+                spacing: 16px;
+
+            // Matugen is the first theme; its options show while it's chosen.
+            if selected == 0: MatugenOptions { }
 
             grid := Rectangle {
-                x: 16px;
-                y: 8px;
-                width: root.width - 32px;
                 height: ceil(themes.length / columns) * (card-height + gap) - gap;
 
                 for theme[i] in themes: ThemeCard {
@@ -191,6 +368,7 @@ export component ThemePicker inherits Rectangle {
                         AppState.theme-selected(dark, i);
                     }
                 }
+            }
             }
         }
     }

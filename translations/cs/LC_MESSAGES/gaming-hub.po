@@ -351,3 +351,72 @@ msgstr "Velikost navigační lišty"
 
 msgid "{}%"
 msgstr "{} %"
+
+msgid "Tonal spot"
+msgstr "Tónový akcent"
+
+msgid "Content"
+msgstr "Obsah"
+
+msgid "Fidelity"
+msgstr "Věrný"
+
+msgid "Fruit salad"
+msgstr "Ovocný salát"
+
+msgid "Monochrome"
+msgstr "Monochromatický"
+
+msgid "Neutral"
+msgstr "Neutrální"
+
+msgid "Rainbow"
+msgstr "Duha"
+
+msgid "Vibrant"
+msgstr "Sytý"
+
+msgid "Matugen"
+msgstr "Matugen"
+
+msgid "Material You colours generated from your wallpaper."
+msgstr "Barvy Material You podle vaší tapety."
+
+msgid "Android didn't share a wallpaper colour, so the default orange is used."
+msgstr "Android nesdělil barvu tapety, proto se použije výchozí oranžová."
+
+msgid "Material You colours generated from your profile picture."
+msgstr "Barvy Material You podle vašeho profilového obrázku."
+
+msgid "Material You colours generated from the colour you pick."
+msgstr "Barvy Material You podle barvy, kterou vyberete."
+
+msgid "Colour source"
+msgstr "Zdroj barvy"
+
+msgid "Wallpaper"
+msgstr "Tapeta"
+
+msgid "Style"
+msgstr "Styl"
+
+msgid "Frame"
+msgstr "Rámeček"
+
+msgid "Font"
+msgstr "Písmo"
+
+msgid "Import font"
+msgstr "Importovat písmo"
+
+msgid "Pick a .ttf or .otf file. It is copied into the app and used for all text."
+msgstr "Vyberte soubor .ttf nebo .otf. Zkopíruje se do aplikace a použije se pro veškerý text."
+
+msgid "That file isn't a .ttf or .otf font."
+msgstr "Tento soubor není písmo .ttf ani .otf."
+
+msgid "That font file is too big."
+msgstr "Tento soubor s písmem je příliš velký."
+
+msgid "That font couldn't be read."
+msgstr "Toto písmo se nepodařilo načíst."

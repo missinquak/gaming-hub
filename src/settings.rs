@@ -109,7 +109,87 @@ pub struct Settings {
     pub light_theme: String,
     /// Navigation bar size in percent (80-150).
     pub navbar_scale: u32,
-    // Reserved for later phases: font.
+    /// How the Matugen theme picks its colours.
+    pub matugen: Matugen,
+    // The custom font needs no setting: it is in use while its file exists (src/fonts.rs).
+}
+
+/// Where the Matugen theme takes its seed colour from.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MatugenSource {
+    /// The home screen wallpaper's main colour, as Android reports it.
+    #[default]
+    Wallpaper,
+    /// The profile picture's colour (photo or built-in icon colour).
+    Avatar,
+    /// A colour the user picked.
+    Color,
+}
+
+impl MatugenSource {
+    pub const ALL: [MatugenSource; 3] = [MatugenSource::Wallpaper, MatugenSource::Avatar, MatugenSource::Color];
+
+    pub fn index(self) -> i32 {
+        Self::ALL.iter().position(|s| *s == self).unwrap_or(0) as i32
+    }
+
+    pub fn from_index(i: i32) -> Self {
+        Self::ALL.get(i as usize).copied().unwrap_or_default()
+    }
+}
+
+/// Matugen's scheme types (`matugen -t scheme-...`), in the order the UI lists them.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum MatugenVariant {
+    #[default]
+    TonalSpot,
+    Content,
+    Expressive,
+    Fidelity,
+    FruitSalad,
+    Monochrome,
+    Neutral,
+    Rainbow,
+    Vibrant,
+}
+
+impl MatugenVariant {
+    pub const ALL: [MatugenVariant; 9] = [
+        MatugenVariant::TonalSpot,
+        MatugenVariant::Content,
+        MatugenVariant::Expressive,
+        MatugenVariant::Fidelity,
+        MatugenVariant::FruitSalad,
+        MatugenVariant::Monochrome,
+        MatugenVariant::Neutral,
+        MatugenVariant::Rainbow,
+        MatugenVariant::Vibrant,
+    ];
+
+    pub fn index(self) -> i32 {
+        Self::ALL.iter().position(|v| *v == self).unwrap_or(0) as i32
+    }
+
+    pub fn from_index(i: i32) -> Self {
+        Self::ALL.get(i as usize).copied().unwrap_or_default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Matugen {
+    pub source: MatugenSource,
+    /// The picked colour as 0xRRGGBB, used with `MatugenSource::Color`.
+    pub color: u32,
+    pub variant: MatugenVariant,
+}
+
+impl Default for Matugen {
+    fn default() -> Self {
+        Self { source: MatugenSource::Wallpaper, color: crate::themes::FALLBACK_SEED, variant: MatugenVariant::TonalSpot }
+    }
 }
 
 impl Default for Settings {
@@ -120,9 +200,10 @@ impl Default for Settings {
             animation_style: AnimationStyle::Expressive,
             playtime_tracking: false,
             theme_mode: ThemeMode::System,
-            dark_theme: crate::themes::DEFAULT_DARK.into(),
-            light_theme: crate::themes::DEFAULT_LIGHT.into(),
+            dark_theme: crate::themes::MATUGEN.into(),
+            light_theme: crate::themes::MATUGEN.into(),
             navbar_scale: 100,
+            matugen: Matugen::default(),
         }
     }
 }

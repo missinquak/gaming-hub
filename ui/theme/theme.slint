@@ -33,8 +33,8 @@ export global Theme {
     // Android reports light or dark; anything else (desktop) counts as dark.
     out property <bool> is-dark: mode == 2 || (mode == 0 && Palette.color-scheme != ColorScheme.light);
 
-    // Defaults: the "Gaming Hub" themes, built around the orange accent from
-    // the Figma mock-up. Rust replaces them at start-up.
+    // Placeholders in the orange from the Figma mock-up. Rust replaces them
+    // with the chosen themes (by default Matugen) before the first frame.
     in-out property <ColorRoles> dark-colors: {
         primary: #ffb68a,
         on-primary: #522300,
@@ -89,7 +89,8 @@ export global Theme {
 }
 
 // Type scale (MD3). `font-family` empty = system font (Roboto on Android).
-// Custom fonts later: register them with the font loader and set this.
+// A font the user imports (src/fonts.rs) is registered at run time and its
+// family name set here.
 export global Type {
     in-out property <string> font-family: "";
 
@@ -149,4 +150,11 @@ export global Motion {
     out property <duration> effects-fast: !enabled ? 0ms : style == 2 ? 250ms : 150ms;
     out property <duration> effects: !enabled ? 0ms : style == 2 ? 300ms : 200ms;
     out property <duration> effects-slow: !enabled ? 0ms : style == 2 ? 400ms : 300ms;
+
+    // Launch animation: how long the logo stays before the app shows.
+    out property <duration> intro-hold: style == 0 ? 550ms : style == 1 ? 400ms : 600ms;
+    // Games list entrance: delay between one tile and the next.
+    out property <duration> stagger: style == 0 ? 40ms : style == 1 ? 30ms : 50ms;
+    // Loading placeholders pulse once per this.
+    out property <duration> pulse: style == 2 ? 1800ms : 1200ms;
 }

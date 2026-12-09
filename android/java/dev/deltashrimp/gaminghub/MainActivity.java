@@ -2,10 +2,13 @@ package dev.deltashrimp.gaminghub;
 
 import android.app.AppOpsManager;
 import android.app.NativeActivity;
+import android.app.WallpaperColors;
+import android.app.WallpaperManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Intent;
+import android.database.Cursor;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -16,9 +19,16 @@ import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Process;
 import android.provider.Settings;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -36,14 +46,157 @@ import java.util.List;
  * Listing apps needs no permission either: the manifest's <queries> entry makes
  * every app with a launcher icon visible to us.
  * Play time comes from UsageStatsManager, once the user grants usage access.
+ * It also hides the status bar, reads the wallpaper colour for the Matugen
+ * theme and opens the file picker for a custom font.
  */
 public class MainActivity extends NativeActivity {
     private static final int PICK_PHOTO = 4242;
+    private static final int PICK_FONT = 4243;
+    /** Font files bigger than this are refused (same limit as src/fonts.rs). */
+    private static final int MAX_FONT_BYTES = 40 * 1024 * 1024;
     /** Longest side of the image handed to Rust. Plenty for a 512 px avatar crop. */
     private static final int MAX_SIZE = 2048;
 
     /** Implemented in Rust (registered at start-up). `jpeg` is null when cancelled or failed. */
     static native void nativeOnPhotoPicked(byte[] jpeg);
+
+    /** Implemented in Rust. `data` is null when cancelled or unreadable. */
+    static native void nativeOnFontPicked(byte[] data, String name);
+
+    // ---------- Full screen ----------
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Draw behind the camera cutout too, so hiding the status bar leaves
+        // no black band at the top. Slint keeps content out of the cutout
+        // through the safe area insets.
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(lp);
+        hideStatusBar();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Android shows the bars again after dialogs, the photo picker, etc.
+        if (hasFocus) {
+            hideStatusBar();
+        }
+    }
+
+    /** Hides the status bar; a swipe from the top shows it for a moment. The navigation bar stays. */
+    @SuppressWarnings("deprecation")
+    private void hideStatusBar() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = getWindow().getInsetsController();
+                if (c != null) {
+                    c.hide(WindowInsets.Type.statusBars());
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                }
+            } else {
+                View decor = getWindow().getDecorView();
+                decor.setSystemUiVisibility(decor.getSystemUiVisibility()
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
+        } catch (Throwable t) {
+            // Not fatal: the app just keeps its status bar.
+        }
+    }
+
+    // ---------- Wallpaper colour (Matugen theme) ----------
+
+    /**
+     * Called from Rust. The wallpaper's main colour as ARGB, or 0 if Android
+     * doesn't know it (some live wallpapers). Needs no permission.
+     */
+    public int wallpaperColor() {
+        try {
+            WallpaperManager wm = WallpaperManager.getInstance(this);
+            WallpaperColors colors = wm.getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
+            if (colors != null) {
+                return colors.getPrimaryColor().toArgb();
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                // Android 12+ always has Material You colours; the 500 tone of
+                // the first accent is close to the seed they came from.
+                return getColor(android.R.color.system_accent1_500);
+            }
+        } catch (Throwable t) {
+            // Fall through.
+        }
+        return 0;
+    }
+
+    // ---------- Font picker ----------
+
+    /** Called from Rust. Opens the system file picker for a .ttf or .otf font. */
+    public void pickFont() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                // Providers label font files inconsistently (often as
+                // octet-stream), so offer the usual types; Rust checks the file.
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                        "font/ttf", "font/otf", "font/sfnt",
+                        "application/x-font-ttf", "application/x-font-otf", "application/x-font-truetype",
+                        "application/x-font-opentype", "application/font-sfnt", "application/vnd.ms-opentype",
+                        "application/octet-stream",
+                });
+                try {
+                    startActivityForResult(intent, PICK_FONT);
+                } catch (Exception e) {
+                    deliverFont(null, null);
+                }
+            }
+        });
+    }
+
+    /** Reads the picked file, up to MAX_FONT_BYTES (+1 so Rust can tell it was too big). */
+    private byte[] readFont(Uri uri) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return null;
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > MAX_FONT_BYTES) {
+                    break;
+                }
+            }
+            return out.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                return c.getString(0);
+            }
+        } catch (Throwable t) {
+            // Name is only for the log.
+        }
+        return "";
+    }
+
+    private static void deliverFont(byte[] data, String name) {
+        try {
+            nativeOnFontPicked(data, name);
+        } catch (Throwable t) {
+            // Native side not registered; nothing we can do.
+        }
+    }
 
     /** Called from Rust. */
     public void pickPhoto() {
@@ -72,6 +225,22 @@ public class MainActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_FONT) {
+            final Uri fontUri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+            if (fontUri == null) {
+                deliverFont(null, null);
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    byte[] bytes = readFont(fontUri);
+                    // An unreadable file comes through as empty, so Rust says it isn't a font.
+                    deliverFont(bytes != null ? bytes : new byte[0], displayName(fontUri));
+                }
+            }).start();
+            return;
+        }
         if (requestCode != PICK_PHOTO) {
             return;
         }

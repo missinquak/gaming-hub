@@ -1,14 +1,19 @@
 // Centre page: the game library grid.
-import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
+import { Theme, Type, Shape, Motion, MotionSettings } from "../theme/theme.slint";
 import { Icons } from "../theme/icons.slint";
 import { Icon, StateLayer, IconButton, TonalButton } from "../components/buttons.slint";
-import { EmptyState, Spinner } from "../components/containers.slint";
+import { EmptyState } from "../components/containers.slint";
 import { Pager, PageSwipe } from "../components/pager.slint";
 import { AppState, Game } from "../state.slint";
 import { Library } from "../library.slint";
 
 component GameTile inherits VerticalLayout {
     in property <Game> game;
+    // Play the entrance animation, `delay` after the launch animation ends.
+    in property <bool> animate-in: false;
+    in property <duration> delay: 0ms;
+    // False until the tile has made its entrance.
+    out property <bool> shown: !animate-in;
     callback launch();
     // Press and hold: offer to remove the game.
     callback long-press();
@@ -28,9 +33,12 @@ component GameTile inherits VerticalLayout {
         background: Theme.colors.surface-container-high;
         clip: true;
         // Expressive press feedback: the tile shrinks a little, more when held.
-        property <float> s: held && layer.pressed ? 0.88 : layer.pressed ? 0.94 : 1.0;
-        animate s { duration: Motion.spatial-fast; easing: Motion.spatial-easing; }
+        // Entrance: grows in from 60% while fading in.
+        property <float> s: !root.shown ? 0.6 : held && layer.pressed ? 0.88 : layer.pressed ? 0.94 : 1.0;
+        animate s { duration: root.shown && !layer.pressed ? Motion.spatial : Motion.spatial-fast; easing: Motion.spatial-easing; }
         transform-scale: s;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: Motion.effects-slow; easing: Motion.effects-easing; }
 
         if game.icon.width == 0: Icon {
             source: Icons.gamepad;
@@ -52,6 +60,11 @@ component GameTile inherits VerticalLayout {
             }
         }
         Timer {
+            interval: max(1ms, root.delay);
+            running: !root.shown && AppState.intro-done;
+            triggered => { root.shown = true; }
+        }
+        Timer {
             interval: 450ms;
             running: layer.pressed && !root.held;
             triggered => {
@@ -62,11 +75,40 @@ component GameTile inherits VerticalLayout {
     }
     Text {
         text: game.name;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: Motion.effects-slow; easing: Motion.effects-easing; }
         horizontal-alignment: center;
         font-size: Type.label-large;
         font-family: Type.font-family;
         color: Theme.colors.on-surface;
         overflow: elide;
+    }
+}
+
+// Grey stand-in for a game tile while the library loads. Pulses gently,
+// in a wave across the grid, unless animations are off.
+component TileSkeleton inherits VerticalLayout {
+    in property <int> index;
+    spacing: 8px;
+    property <float> phase: mod((animation-tick() - index * 90ms) / Motion.pulse, 1.0);
+    property <float> glow: MotionSettings.enabled ? 0.55 + 0.45 * (0.5 + 0.5 * sin(phase * 360deg)) : 0.8;
+
+    Rectangle {
+        height: self.width;
+        border-radius: Shape.extra-large;
+        background: Theme.colors.surface-container-high;
+        opacity: glow;
+    }
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.width * 0.6;
+            height: 12px;
+            y: 4px;
+            border-radius: 6px;
+            background: Theme.colors.surface-container-high;
+            opacity: glow;
+        }
     }
 }
 
@@ -83,6 +125,14 @@ export component MainPage inherits Rectangle {
     property <int> columns: max(3, floor((self.width - 2 * side-padding + gap) / (96px + gap)));
     property <length> tile-width: (self.width - 2 * side-padding - (columns - 1) * gap) / columns;
     property <length> tile-height: tile-width + 28px;
+    // Tiles play their entrance only when the app starts, not when a game
+    // is added later.
+    property <bool> entrance: MotionSettings.enabled;
+    Timer {
+        interval: 2s;
+        running: root.entrance && Library.loaded && AppState.intro-done;
+        triggered => { root.entrance = false; }
+    }
 
     // The header scrolls with the grid: one Flickable for the page, so the
     // page swipe can sit inside it (see components/pager.slint).
@@ -135,10 +185,15 @@ export component MainPage inherits Rectangle {
                     }
                 }
 
+                // Placeholder tiles while the first scan runs.
                 if !Library.loaded: Rectangle {
-                    vertical-stretch: 1;
-                    Spinner {
-                        y: (parent.height - self.height) / 2 - 48px;
+                    vertical-stretch: 0;
+                    height: 3 * (tile-height + gap) + 16px;
+                    for i in 3 * columns: TileSkeleton {
+                        x: side-padding + mod(i, columns) * (tile-width + gap);
+                        y: 16px + floor(i / columns) * (tile-height + gap);
+                        width: tile-width;
+                        index: mod(i, columns) + floor(i / columns);
                     }
                 }
 
@@ -170,9 +225,13 @@ export component MainPage inherits Rectangle {
 
                     for game[i] in AppState.games: GameTile {
                         x: side-padding + mod(i, columns) * (tile-width + gap);
-                        y: 16px + floor(i / columns) * (tile-height + gap);
+                        // Tiles rise into place as they appear.
+                        y: 16px + floor(i / columns) * (tile-height + gap) + (self.shown ? 0px : 32px);
+                        animate y { duration: Motion.spatial; easing: Motion.spatial-easing; }
                         width: tile-width;
                         game: game;
+                        animate-in: root.entrance;
+                        delay: min(i, 18) * Motion.stagger;
                         launch => { AppState.launch-game(game.id); }
                         long-press => {
                             Library.remove-id = game.id;

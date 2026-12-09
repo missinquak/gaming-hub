@@ -29,6 +29,8 @@ export global AppState {
     in property <int> avatar-builtin: 4;
     in property <int> avatar-icon: 0;
     in property <image> avatar-photo;
+    // Frame around the picture: 0 = none, 1-5 = a style (AvatarFrame).
+    in property <int> avatar-frame: 0;
     // Glow behind the avatar: Material You primary of the picture (Rust).
     in property <color> avatar-glow-dark: #a8c7fa;
     in property <color> avatar-glow-light: #0b57d0;
@@ -41,6 +43,7 @@ export global AppState {
     in-out property <int> draft-icon;
     in-out property <image> draft-photo;
     in-out property <bool> draft-has-photo;
+    in-out property <int> draft-frame;
     callback begin-edit-profile();
     callback save-profile();
     callback cancel-edit-profile();
@@ -66,8 +69,37 @@ export global AppState {
     in property <[ThemeInfo]> light-themes;
     in-out property <int> dark-theme: 0;
     in-out property <int> light-theme: 0;
-    // (dark list?, index). Rust applies and saves it.
+    // (dark list?, index). Rust applies and saves it. Index 0 is Matugen.
     callback theme-selected(bool, int);
+
+    // ---- Matugen (Material You colours from a seed colour) ----
+    // 0 = wallpaper, 1 = profile picture, 2 = a colour from `matugen-colors`
+    in-out property <int> matugen-source: 0;
+    in property <[color]> matugen-colors;
+    in-out property <int> matugen-color: 0;
+    // Index into the scheme types, see `matugen-variants` in theme-picker.slint.
+    in-out property <int> matugen-variant: 0;
+    // The colour Matugen is using right now.
+    in property <color> matugen-seed: #ff8d28;
+    // Android reported a wallpaper colour (not on the desktop, sometimes not
+    // for live wallpapers).
+    in property <bool> wallpaper-available: true;
+    // The user changed a Matugen option. Rust applies and saves it.
+    callback matugen-changed();
+
+    // ---- Font ----
+    // Family name of the imported font, empty for the system font.
+    in property <string> font-name;
+    // Why the last import failed: 0 = it didn't, 1 = not a .ttf/.otf font,
+    // 2 = file too big, 3 = the font couldn't be read.
+    in-out property <int> font-error: 0;
+    callback choose-font();
+    callback reset-font();
+
+    // ---- Start-up ----
+    // The launch animation has finished (or animations are off). The games
+    // grid waits for it before it plays its own entrance.
+    in-out property <bool> intro-done: false;
 
     // ---- Settings ----
     // 0 = system, 1 = English, 2 = Russian, 3 = Czech

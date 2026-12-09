@@ -3,6 +3,7 @@
 slint::include_modules!();
 
 mod app;
+mod fonts;
 mod games;
 mod i18n;
 mod platform;

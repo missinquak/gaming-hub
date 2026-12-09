@@ -35,11 +35,17 @@ pub enum Avatar {
 pub struct Profile {
     pub nickname: String,
     pub avatar: Avatar,
+    /// Frame around the picture: 0 = none, 1..=FRAME_COUNT = a style
+    /// (see `AvatarFrame` in ui/components/avatar.slint).
+    pub frame: u8,
 }
+
+/// Number of frame styles.
+pub const FRAME_COUNT: i32 = 5;
 
 impl Default for Profile {
     fn default() -> Self {
-        Self { nickname: String::new(), avatar: Avatar::Builtin { index: 4, icon: 0 } }
+        Self { nickname: String::new(), avatar: Avatar::Builtin { index: 4, icon: 0 }, frame: 0 }
     }
 }
 

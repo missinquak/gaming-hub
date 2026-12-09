@@ -68,11 +68,18 @@ pub fn register_natives() {
         let class = env.get_object_class(activity)?;
         env.register_native_methods(
             &class,
-            &[NativeMethod {
-                name: "nativeOnPhotoPicked".into(),
-                sig: "([B)V".into(),
-                fn_ptr: native_on_photo_picked as *mut c_void,
-            }],
+            &[
+                NativeMethod {
+                    name: "nativeOnPhotoPicked".into(),
+                    sig: "([B)V".into(),
+                    fn_ptr: native_on_photo_picked as *mut c_void,
+                },
+                NativeMethod {
+                    name: "nativeOnFontPicked".into(),
+                    sig: "([BLjava/lang/String;)V".into(),
+                    fn_ptr: native_on_font_picked as *mut c_void,
+                },
+            ],
         )
     });
     if let Err(e) = r {
@@ -111,6 +118,57 @@ pub fn pick_photo(done: impl FnOnce(Result<Option<image::RgbaImage>, String>) + 
             cb(Err(format!("could not open the photo picker: {e}")));
         }
     }
+}
+
+// ---------- Font picker ----------
+//
+// `MainActivity.pickFont()` opens the system file picker; the file's bytes and
+// display name come back through `nativeOnFontPicked`.
+
+type FontCallback = Box<dyn FnOnce(Result<Option<(Vec<u8>, String)>, String>) + Send>;
+static FONT_CALLBACK: Mutex<Option<FontCallback>> = Mutex::new(None);
+
+extern "system" fn native_on_font_picked(mut env: JNIEnv, _class: JClass, data: JByteArray, name: JString) {
+    let Some(callback) = FONT_CALLBACK.lock().ok().and_then(|mut c| c.take()) else {
+        return;
+    };
+    if data.is_null() {
+        callback(Ok(None)); // cancelled
+        return;
+    }
+    let name: String = if name.is_null() {
+        String::new()
+    } else {
+        env.get_string(&name).map(Into::into).unwrap_or_default()
+    };
+    callback(env.convert_byte_array(&data).map(|bytes| Some((bytes, name))).map_err(|e| e.to_string()));
+}
+
+/// Opens the system file picker for a .ttf or .otf file. `done` runs on a
+/// background thread with the file's bytes and name, `Ok(None)` if cancelled.
+pub fn pick_font(done: impl FnOnce(Result<Option<(Vec<u8>, String)>, String>) + Send + 'static) {
+    if let Ok(mut c) = FONT_CALLBACK.lock() {
+        *c = Some(Box::new(done));
+    }
+    let r = with_env(|env, activity| {
+        env.call_method(activity, "pickFont", "()V", &[])?;
+        Ok(())
+    });
+    if let Err(e) = r {
+        if let Some(cb) = FONT_CALLBACK.lock().ok().and_then(|mut c| c.take()) {
+            cb(Err(format!("could not open the file picker: {e}")));
+        }
+    }
+}
+
+// ---------- Wallpaper colour ----------
+
+/// The home screen wallpaper's main colour as 0xRRGGBB (Android's
+/// WallpaperColors, no permission needed), if Android reports one.
+pub fn wallpaper_color() -> Option<u32> {
+    let argb = with_env(|env, activity| env.call_method(activity, "wallpaperColor", "()I", &[])?.i()).ok()?;
+    // 0 means "unknown" (fully transparent black never is a wallpaper colour).
+    (argb != 0).then_some(argb as u32 & 0xff_ffff)
 }
 
 // ---------- Games ----------
@@ -160,13 +218,14 @@ pub fn app_icon(package: &str, size: u32) -> Option<slint::SharedPixelBuffer<sli
 }
 
 // Called whenever the activity resumes (start-up, back from a game, back from
-// the system), so the library notices games installed or removed meanwhile.
+// the system), so the library notices games installed or removed meanwhile,
+// and Matugen notices a new wallpaper.
 type Hook = Box<dyn Fn() + Send>;
-static RESUME_HOOK: Mutex<Option<Hook>> = Mutex::new(None);
+static RESUME_HOOKS: Mutex<Vec<Hook>> = Mutex::new(Vec::new());
 
-pub fn set_resume_hook(hook: impl Fn() + Send + 'static) {
-    if let Ok(mut h) = RESUME_HOOK.lock() {
-        *h = Some(Box::new(hook));
+pub fn add_resume_hook(hook: impl Fn() + Send + 'static) {
+    if let Ok(mut h) = RESUME_HOOKS.lock() {
+        h.push(Box::new(hook));
     }
 }
 
@@ -174,8 +233,8 @@ pub fn set_resume_hook(hook: impl Fn() + Send + 'static) {
 pub fn on_event(event: &slint::android::android_activity::PollEvent<'_>) {
     use slint::android::android_activity::{MainEvent, PollEvent};
     if let PollEvent::Main(MainEvent::Resume { .. }) = event {
-        if let Ok(h) = RESUME_HOOK.lock() {
-            if let Some(hook) = h.as_ref() {
+        if let Ok(hooks) = RESUME_HOOKS.lock() {
+            for hook in hooks.iter() {
                 hook();
             }
         }

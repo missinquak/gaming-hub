@@ -309,3 +309,75 @@ msgstr ""
 
 msgid "{}%"
 msgstr ""
+
+msgid "Tonal spot"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Fidelity"
+msgstr ""
+
+msgid "Fruit salad"
+msgstr ""
+
+msgid "Monochrome"
+msgstr ""
+
+msgid "Neutral"
+msgstr ""
+
+msgid "Rainbow"
+msgstr ""
+
+msgid "Vibrant"
+msgstr ""
+
+msgid "Matugen"
+msgstr ""
+
+msgid "Material You colours generated from your wallpaper."
+msgstr ""
+
+msgid "Android didn't share a wallpaper colour, so the default orange is used."
+msgstr ""
+
+msgid "Material You colours generated from your profile picture."
+msgstr ""
+
+msgid "Material You colours generated from the colour you pick."
+msgstr ""
+
+msgid "Colour source"
+msgstr ""
+
+msgid "Wallpaper"
+msgstr ""
+
+msgid "Colour"
+msgstr ""
+
+msgid "Style"
+msgstr ""
+
+msgid "Frame"
+msgstr ""
+
+msgid "Font"
+msgstr ""
+
+msgid "Import font"
+msgstr ""
+
+msgid "Pick a .ttf or .otf file. It is copied into the app and used for all text."
+msgstr ""
+
+msgid "That file isn't a .ttf or .otf font."
+msgstr ""
+
+msgid "That font file is too big."
+msgstr ""
+
+msgid "That font couldn't be read."
+msgstr ""

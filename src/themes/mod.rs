@@ -1,9 +1,11 @@
-//! Colour themes: the built-in "Gaming Hub" pair plus the themes converted
-//! from mui-theme-collection (see `collection.rs` and tools/mui_themes.py).
+//! Colour themes: Matugen (Material You colours generated from the wallpaper,
+//! the profile picture or a picked colour) plus the themes converted from
+//! mui-theme-collection (see `collection.rs` and tools/mui_themes.py).
 
 mod collection;
 
 use crate::ColorRoles;
+use crate::settings::MatugenVariant;
 use slint::Color;
 
 /// MD3 colour roles as 0xRRGGBB. Same fields as `ColorRoles` in theme.slint.
@@ -35,77 +37,64 @@ pub struct ThemeDef {
     pub roles: Roles,
 }
 
-pub const DEFAULT_DARK: &str = "gaming-hub-dark";
-pub const DEFAULT_LIGHT: &str = "gaming-hub-light";
+/// Id of the Matugen theme. It is first in both the dark and the light list,
+/// and its colours are generated at run time (see [`matugen`]).
+pub const MATUGEN: &str = "matugen";
+/// Seed for Matugen when there is no wallpaper colour: the orange from the
+/// original Figma mock-up.
+pub const FALLBACK_SEED: u32 = 0xff8d28;
 
-/// The app's own themes, built around the orange accent from the mock-up.
-/// Keep in sync with the defaults in ui/theme/theme.slint.
-const BUILTIN: &[ThemeDef] = &[
-    ThemeDef {
-        id: DEFAULT_DARK,
-        name: "Gaming Hub",
-        dark: true,
-        roles: Roles {
-            primary: 0xffb68a,
-            on_primary: 0x522300,
-            primary_container: 0xff8d28,
-            on_primary_container: 0x2e1300,
-            secondary_container: 0x5b4130,
-            on_secondary_container: 0xffdcc7,
-            surface: 0x000000,
-            surface_container_lowest: 0x0a0806,
-            surface_container_low: 0x15110f,
-            surface_container: 0x1d1916,
-            surface_container_high: 0x282320,
-            surface_container_highest: 0x332d2a,
-            on_surface: 0xefe0d8,
-            on_surface_variant: 0xd7c3b8,
-            outline: 0xa08d83,
-            outline_variant: 0x52443c,
-            error: 0xffb4ab,
-            scrim: 0x000000,
-        },
-    },
-    ThemeDef {
-        id: DEFAULT_LIGHT,
-        name: "Gaming Hub",
-        dark: false,
-        roles: Roles {
-            primary: 0x964900,
-            on_primary: 0xffffff,
-            primary_container: 0xff8d28,
-            on_primary_container: 0x2e1300,
-            secondary_container: 0xffdcc7,
-            on_secondary_container: 0x3a1d0a,
-            surface: 0xfff8f5,
-            surface_container_lowest: 0xffffff,
-            surface_container_low: 0xfef1ea,
-            surface_container: 0xf9ebe4,
-            surface_container_high: 0xf3e5de,
-            surface_container_highest: 0xede0d8,
-            on_surface: 0x221a15,
-            on_surface_variant: 0x52443c,
-            outline: 0x85736a,
-            outline_variant: 0xd7c3b8,
-            error: 0xba1a1a,
-            scrim: 0x000000,
-        },
-    },
-];
-
-/// Every theme: the built-in ones first, then the collection by name.
+/// The themes from the collection, by name. Matugen isn't in here.
 pub fn all() -> impl Iterator<Item = &'static ThemeDef> {
-    BUILTIN.iter().chain(collection::THEMES.iter())
+    collection::THEMES.iter()
 }
 
-/// The theme with `id` if it exists and matches `dark`, else the default one.
-pub fn find(id: &str, dark: bool) -> &'static ThemeDef {
-    all()
-        .find(|t| t.id == id && t.dark == dark)
-        .unwrap_or_else(|| {
-            let fallback = if dark { DEFAULT_DARK } else { DEFAULT_LIGHT };
-            all().find(|t| t.id == fallback).expect("built-in theme")
-        })
+/// The collection theme with `id` if it exists and matches `dark`.
+/// `None` means Matugen (also for unknown ids, such as the old built-in
+/// "gaming-hub-dark"/"gaming-hub-light", which Matugen replaced).
+pub fn find(id: &str, dark: bool) -> Option<&'static ThemeDef> {
+    all().find(|t| t.id == id && t.dark == dark)
+}
+
+/// Generates MD3 colour roles from a seed colour, the way matugen does it
+/// (material-colors is the library matugen is built on).
+pub fn matugen(seed: u32, variant: MatugenVariant, dark: bool) -> ColorRoles {
+    use material_colors::{color::Argb, dynamic_color::Variant, theme::ThemeBuilder};
+    let variant = match variant {
+        MatugenVariant::TonalSpot => Variant::TonalSpot,
+        MatugenVariant::Content => Variant::Content,
+        MatugenVariant::Expressive => Variant::Expressive,
+        MatugenVariant::Fidelity => Variant::Fidelity,
+        MatugenVariant::FruitSalad => Variant::FruitSalad,
+        MatugenVariant::Monochrome => Variant::Monochrome,
+        MatugenVariant::Neutral => Variant::Neutral,
+        MatugenVariant::Rainbow => Variant::Rainbow,
+        MatugenVariant::Vibrant => Variant::Vibrant,
+    };
+    let source = Argb::new(255, (seed >> 16) as u8, (seed >> 8) as u8, seed as u8);
+    let theme = ThemeBuilder::with_source(source).variant(variant).build();
+    let s = if dark { &theme.schemes.dark } else { &theme.schemes.light };
+    let c = |a: Argb| Color::from_rgb_u8(a.red, a.green, a.blue);
+    ColorRoles {
+        primary: c(s.primary),
+        on_primary: c(s.on_primary),
+        primary_container: c(s.primary_container),
+        on_primary_container: c(s.on_primary_container),
+        secondary_container: c(s.secondary_container),
+        on_secondary_container: c(s.on_secondary_container),
+        surface: c(s.surface),
+        surface_container_lowest: c(s.surface_container_lowest),
+        surface_container_low: c(s.surface_container_low),
+        surface_container: c(s.surface_container),
+        surface_container_high: c(s.surface_container_high),
+        surface_container_highest: c(s.surface_container_highest),
+        on_surface: c(s.on_surface),
+        on_surface_variant: c(s.on_surface_variant),
+        outline: c(s.outline),
+        outline_variant: c(s.outline_variant),
+        error: c(s.error),
+        scrim: c(s.scrim),
+    }
 }
 
 fn c(rgb: u32) -> Color {

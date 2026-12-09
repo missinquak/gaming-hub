@@ -67,7 +67,41 @@ pub fn app_icon(_package: &str, _size: u32) -> Option<slint::SharedPixelBuffer<s
     None
 }
 
-pub fn set_resume_hook(_hook: impl Fn() + Send + 'static) {}
+pub fn add_resume_hook(_hook: impl Fn() + Send + 'static) {}
+
+/// No wallpaper colour on the desktop; Matugen falls back to its default seed.
+/// Set GAMING_HUB_WALLPAPER=rrggbb to try one.
+pub fn wallpaper_color() -> Option<u32> {
+    std::env::var("GAMING_HUB_WALLPAPER").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches('#'), 16).ok())
+}
+
+/// Development stand-in for the file picker: takes the newest .ttf or .otf in
+/// ~/Downloads. Runs `done` on a background thread like the Android version.
+pub fn pick_font(done: impl FnOnce(Result<Option<(Vec<u8>, String)>, String>) + Send + 'static) {
+    std::thread::spawn(move || {
+        let Some(dir) = dirs::download_dir() else { return done(Ok(None)) };
+        let newest = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| {
+                matches!(
+                    p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(),
+                    Some("ttf" | "otf")
+                )
+            })
+            .filter_map(|p| Some((p.metadata().ok()?.modified().ok()?, p)))
+            .max_by_key(|(t, _)| *t);
+        match newest {
+            Some((_, path)) => {
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                done(std::fs::read(&path).map(|b| Some((b, name))).map_err(|e| e.to_string()))
+            }
+            None => done(Ok(None)),
+        }
+    });
+}
 
 /// No usage stats on the desktop.
 pub fn has_usage_access() -> bool {

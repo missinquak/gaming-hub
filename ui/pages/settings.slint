@@ -19,6 +19,7 @@ export component SettingsPage inherits Rectangle {
     // true opens the dark theme list, false the light one.
     callback open-themes(bool);
     callback open-about();
+    callback open-font();
 
     property <[string]> style-descriptions: [
         @tr("Springy and lively, with a little bounce."),
@@ -94,6 +95,15 @@ export component SettingsPage inherits Rectangle {
                             supporting: AppState.light-themes[AppState.light-theme].name;
                             clickable: true;
                             clicked => { root.open-themes(false); }
+                            Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
+                        }
+                        ListItem {
+                            icon-size: 30px;
+                            icon: Icons.edit;
+                            headline: @tr("Font");
+                            supporting: AppState.font-name == "" ? @tr("System default") : AppState.font-name;
+                            clickable: true;
+                            clicked => { root.open-font(); }
                             Icon { source: Icons.chevron-right; colorize: Theme.colors.on-surface-variant; size: 30px; }
                         }
                         ListItem {

@@ -3,7 +3,7 @@ import { Theme, Type, Shape, Motion } from "../theme/theme.slint";
 import { Icons } from "../theme/icons.slint";
 import { Icon, TonalButton, TextButton } from "../components/buttons.slint";
 import { Card, EmptyState } from "../components/containers.slint";
-import { Avatar } from "../components/avatar.slint";
+import { FramedAvatar } from "../components/avatar.slint";
 import { Pager, PageSwipe } from "../components/pager.slint";
 import { AppState } from "../state.slint";
 
@@ -75,16 +75,13 @@ export component ProfilePage inherits Rectangle {
                         // The glow behind the avatar is drawn by the pager in app.slint,
                         // outside this page's Flickable, so it can spill onto the
                         // neighbouring Games page.
-                        avatar-box := Rectangle {
-                            width: 112px;
-                            height: 112px;
-                            Avatar {
-                                size: 112px;
-                                kind: AppState.avatar-kind;
-                                builtin-index: AppState.avatar-builtin;
-                                builtin-icon: AppState.avatar-icon;
-                                photo: AppState.avatar-photo;
-                            }
+                        avatar-box := FramedAvatar {
+                            size: 112px;
+                            kind: AppState.avatar-kind;
+                            builtin-index: AppState.avatar-builtin;
+                            builtin-icon: AppState.avatar-icon;
+                            photo: AppState.avatar-photo;
+                            frame: AppState.avatar-frame;
                         }
                     }
                     Text {
